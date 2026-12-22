@@ -39,7 +39,7 @@ def create_app(settings: Settings | None = None, clock=utc_now) -> FastAPI:
         yield
         engine.dispose()
 
-    app = FastAPI(title="Kredenz", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Kredenz", version="0.1.0-beta.1", lifespan=lifespan)
     app.state.database_engine = engine
     app.state.settings = settings
     app.state.clock = clock

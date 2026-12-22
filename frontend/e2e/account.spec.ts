@@ -80,3 +80,21 @@ for(const language of ['de','en'] as const){
   await expect(page.locator('#active-household option:checked')).toHaveText(house);
  });
 }
+
+test('administration sets the default language for people who have not chosen one',async({page})=>{
+  let language='en';const saved:unknown[]=[];
+  await page.route('**/api/v1/settings',route=>route.fulfill({json:{default_language:language}}));
+  await page.route('**/api/v1/admin/settings',route=>{saved.push(route.request().postDataJSON());language=route.request().postDataJSON().default_language;return route.fulfill({json:{default_language:language}});});
+  await page.goto('/#admin');
+  const setting=page.getByLabel('Default language',{exact:true});
+  await expect(setting).toHaveValue('en');
+  await setting.selectOption('de');
+  await expect(page.getByLabel('Standardsprache',{exact:true})).toHaveValue('de');
+  await expect(page.locator('html')).toHaveAttribute('lang','de');
+  expect(saved).toEqual([{default_language:'de'}]);
+  expect(await violations(page)).toEqual([]);
+  // A choice made in this browser wins over the default.
+  await page.goto('/#account');await page.getByLabel('Sprache',{exact:true}).selectOption('en');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang','en');
+});

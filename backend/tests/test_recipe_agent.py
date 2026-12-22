@@ -255,3 +255,13 @@ def test_command_line_round_trip(tmp_path):
     assert "'1,5 kg Testlinsen' was recorded as 150 g" in right.stdout
     assert right.returncode == 0, right.stdout+right.stderr
     assert len(json.loads((work/'kredenz-recipes.json').read_text())['recipes']) == 2
+
+
+@pytest.mark.parametrize('language', ['de', 'en'])
+def test_example_files_import_without_errors(imports_api, language):
+    _, _, ids, _, user = imports_api
+    data = (Path(__file__).parents[2]/f'examples/recipes.{language}.json').read_bytes()
+    report = upload(user, ids['x'], data, 'recipes.json').json()
+    assert (report['created'], report['failed']) == (6, 0)
+    assert {error['code'] for error in report['errors']} == {'INGREDIENTS_NEED_REVIEW'}
+    assert upload(user, ids['x'], data, 'recipes.json').json()['unchanged'] == 6

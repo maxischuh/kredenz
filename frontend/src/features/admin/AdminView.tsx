@@ -2,21 +2,24 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import type {components} from '../../api/schema';
 import {apiRequest} from '../../api/client';
 import {destinationHref,userHref} from '../../navigation';
-import {errorText,useI18n} from '../../i18n';
+import {errorText,setDefaultLanguage,useI18n} from '../../i18n';
+import {languageOptions} from '../../i18n/LanguagePicker';
 import {useSession} from '../account/SessionContext';
 
 type Household=components['schemas']['AdminHousehold'];
 type User=components['schemas']['UserResult'];
+type Settings=components['schemas']['InstallationSettings'];
 
 export function AdminView(){
   const {t}=useI18n();const {me,selected,refresh}=useSession();
   const [households,setHouseholds]=useState<Household[]|null>(null);const [users,setUsers]=useState<User[]|null>(null);
+  const [settings,setSettings]=useState<Settings|null>(null);
   const [busy,setBusy]=useState(false);const [error,setError]=useState<unknown>(null);
   const [householdName,setHouseholdName]=useState('');const [timezone,setTimezone]=useState(()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin');
   const [login,setLogin]=useState('');const [target,setTarget]=useState('');
   const load=useCallback(async()=>{
-    const [nextHouseholds,nextUsers]=await Promise.all([apiRequest<Household[]>('/admin/households'),apiRequest<User[]>('/users')]);
-    setHouseholds(nextHouseholds);setUsers(nextUsers);
+    const [nextHouseholds,nextUsers,nextSettings]=await Promise.all([apiRequest<Household[]>('/admin/households'),apiRequest<User[]>('/users'),apiRequest<Settings>('/settings')]);
+    setHouseholds(nextHouseholds);setUsers(nextUsers);setSettings(nextSettings);
   },[]);
   useEffect(()=>{void load().catch(setError);},[load]);
   // The forms are far below the message on a phone.
@@ -28,13 +31,18 @@ export function AdminView(){
     catch(reason){setError(reason);}finally{setBusy(false);}
   }
   const post=(path:string,body:object)=>apiRequest(path,{method:'POST',body:JSON.stringify(body)});
+  function changeDefaultLanguage(default_language:string){void act(async()=>{setDefaultLanguage((await apiRequest<Settings>('/admin/settings',{method:'PUT',body:JSON.stringify({default_language})})).default_language);});}
   function createHousehold(event:FormEvent){event.preventDefault();void act(async()=>{await post('/admin/households',{name:householdName,timezone});setHouseholdName('');});}
   function createUser(event:FormEvent){event.preventDefault();void act(async()=>{await post('/admin/users',{login,household_id:target||null});setLogin('');});}
   const required={onInvalid:(event:FormEvent<HTMLInputElement>)=>event.currentTarget.setCustomValidity(t('validation.required')),onInput:(event:FormEvent<HTMLInputElement>)=>event.currentTarget.setCustomValidity('')};
   return <section className="account admin" aria-labelledby="admin-title">
     <h2 id="admin-title">{t('admin.title')}</h2>
     {error!==null&&<p role="alert" ref={alert}>{errorText(error)}</p>}
-    {households===null||users===null?(error===null?<p role="status">{t('admin.loading')}</p>:<button onClick={()=>{setError(null);void load().catch(setError);}}>{t('actions.retry')}</button>):<>
+    {households===null||users===null||settings===null?(error===null?<p role="status">{t('admin.loading')}</p>:<button onClick={()=>{setError(null);void load().catch(setError);}}>{t('actions.retry')}</button>):<>
+      <section aria-labelledby="admin-general"><h3 id="admin-general">{t('admin.general')}</h3>
+        <div className="admin-field"><label htmlFor="default-language">{t('admin.defaultLanguage')}</label><select id="default-language" aria-describedby="default-language-hint" value={settings.default_language} disabled={busy} onChange={event=>changeDefaultLanguage(event.target.value)}>{languageOptions}</select></div>
+        <p id="default-language-hint" className="muted">{t('admin.defaultLanguageHint')}</p>
+      </section>
       <section aria-labelledby="admin-households"><h3 id="admin-households">{t('admin.households')}</h3>
         {households.length===0&&<p>{t('admin.noHouseholds')}</p>}
         {households.map(household=>{

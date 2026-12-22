@@ -1,0 +1,11 @@
+# Merged over docker-compose.yml by the release workflow, so a release can be started without the source code.
+services:
+  migrate:
+    build: !reset null
+    image: KREDENZ_NAMESPACE/kredenz-api:KREDENZ_VERSION
+  api:
+    build: !reset null
+    image: KREDENZ_NAMESPACE/kredenz-api:KREDENZ_VERSION
+  web:
+    build: !reset null
+    image: KREDENZ_NAMESPACE/kredenz-web:KREDENZ_VERSION

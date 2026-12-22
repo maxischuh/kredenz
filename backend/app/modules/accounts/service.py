@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import token_digest
 from app.core.errors import fail
-from app.modules.accounts.models import Household, LoginSession, Membership, User, UserAvatar
+from app.modules.accounts.models import Household, Installation, LoginSession, Membership, User, UserAvatar
 
 
 def normalize_login(value: str) -> str:
@@ -30,7 +30,7 @@ def create_user(db: Session, login: str, now) -> User:
     normalized = normalize_login(login)
     if db.scalar(select(User.id).where(User.login_normalized == normalized)):
         fail(409, 'LOGIN_EXISTS', 'This username already exists.', 'login')
-    user = User(login_normalized=normalized, updated_at=now)
+    user = User(login_normalized=normalized, ui_language=db.get_one(Installation, 1).default_language, updated_at=now)
     db.add(user)
     db.flush()
     return user

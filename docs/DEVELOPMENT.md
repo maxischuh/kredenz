@@ -24,7 +24,7 @@ See [operations](OPERATIONS.md) for install, optional HTTPS, backup, restore, up
 
 ## First-user setup
 
-Kredenz has no passwords. Open it, follow "Verwaltung" / "Administration", create a household and then its users. Each user gets a personal link such as `https://kredenz.example.net/?user=alex`; opening it goes straight to that person's view. Without a link the browser continues as the last user, or asks who you are.
+Kredenz has no passwords. Open it, open "Administration", create a household and then its users. Each user gets a personal link such as `https://kredenz.example.net/?user=alex`; opening it goes straight to that person's view. Without a link the browser continues as the last user, or asks who you are.
 
 **Anyone who can reach the address can open every user and the administration page.** Keep Kredenz on the home network or behind a VPN. See [access](CONCEPTS.md#access).
 
@@ -60,19 +60,19 @@ Limits in .env.example are configurable bytes/counts. Defaults are 500 MiB uploa
 
 ## Mobile library
 
-Open your personal link; the library is the first view. Language, household and user are under settings (⚙). Expand “Rezepte importieren” / “Import recipes”, choose a file and start the import. The progress display separates upload from processing; the report lists per-entry outcomes. Tap a recipe for original instructions, authorized photos and serving corrections. German input accepts a comma; English input accepts a point. Switching languages preserves the exact numerical draft. Reimporting preserves saved corrections; conflicting new source yields require review.
+Open your personal link; the library is the first view. Language, household and user are under settings (⚙). Expand “Import recipes”, choose a file and start the import. The progress display separates upload from processing; the report lists per-entry outcomes. Tap a recipe for original instructions, authorized photos and serving corrections. German input accepts a comma; English input accepts a point. Switching languages preserves the exact numerical draft. Reimporting preserves saved corrections; conflicting new source yields require review.
 
 Library/detail hash links support reload and browser back/forward. Their household IDs confer no authority: the server checks every request. Missing photos use a neutral placeholder; missing or ambiguous nutrients receive no invented score. The ⚙ control opens settings. The system-status disclosure opens live diagnostics.
 
-“Rezepte sortieren” / “Sort recipes” lists every recipe with its type, unreviewed ones first. To prepare a whole collection or a cookbook with an agent such as Claude Code, use the [`kredenz-recipes` skill](../.claude/skills/kredenz-recipes/SKILL.md) and upload the resulting JSON file in the same import form. Kredenz itself never calls an AI service.
+“Sort recipes” lists every recipe with its type, unreviewed ones first. To prepare a whole collection or a cookbook with an agent such as Claude Code, use the [`kredenz-recipes` skill](../.claude/skills/kredenz-recipes/SKILL.md) and upload the resulting JSON file in the same import form. Kredenz itself never calls an AI service.
 
 ## Weekly voting
 
-Open Entdecken / Discover, choose a Monday and participants, adjust the suggested recipes if you like, and start a round. “Unsere normale Woche” / “Our normal week” sets how many portions and dishes you need. After the last vote, “Woche füllen” / “Fill the week” creates a draft plan from your matches. Each person votes independently with swipe gestures or the four labeled buttons. You can undo the last vote or reconsider a saved choice while the round is open. Refresh to see group progress; only your own individual choices are returned. Aggregate matches and ranking appear when all required votes are in. Any household member can close a complete round to preserve its immutable history. New weekly rounds start without copied votes. There is one round per household and week.
+Open Discover, choose a Monday and participants, adjust the suggested recipes if you like, and start a round. “Our normal week” sets how many portions and dishes you need. After the last vote, “Fill the week” creates a draft plan from your matches. Each person votes independently with swipe gestures or the four labeled buttons. You can undo the last vote or reconsider a saved choice while the round is open. Refresh to see group progress; only your own individual choices are returned. Aggregate matches and ranking appear when all required votes are in. Any household member can close a complete round to preserve its immutable history. New weekly rounds start without copied votes. There is one round per household and week.
 
 ## Weekly planning
 
-Open Woche / Week and create a Monday-based draft. Optionally select the matching vote for that week; manual selection is visibly identified. Add meals, select the people eating, enter their portions and add accountless guests. Choose an existing cooking batch to link dinner and packed lunches, including a previous Sunday's batch. Source recipes remain pinned; manual meals explicitly show unavailable ingredient/nutrition/preparation data.
+Open Week and create a Monday-based draft. Optionally select the matching vote for that week; manual selection is visibly identified. Add meals, select the people eating, enter their portions and add accountless guests. Choose an existing cooking batch to link dinner and packed lunches, including a previous Sunday's batch. Source recipes remain pinned; manual meals explicitly show unavailable ingredient/nutrition/preparation data.
 
 The plan shows consumption totals and proposed production separately. Confirm only after resolving blocking conflicts. Editing or locking a confirmed meal creates a new draft and keeps the accepted plan until replacement confirmation. Historic production figures are labeled as recorded at confirmation; a shared batch can have a different live total after another week adds demand. Cooking-resource and food-safety approval is a separate later step and is not claimed by manual week confirmation.
 
@@ -158,3 +158,17 @@ If a macOS Vite development process blocks in native FSEvents, start it with KRE
 
 
 Optional CP-SAT scheduling: the portable reference scheduler remains the default. For local comparison use `uv sync --project backend --extra solver`, then `uv run --project backend --extra solver pytest -q backend/tests/test_planner_cp_sat.py`. For a container image set `KREDENZ_INSTALL_SOLVER=true` before building Compose; leave it false on unsupported architectures or when the extra dependency is unwanted. Explicit plan timing can select `solver: "cp_sat"` and a 1–60 second limit. The result reports solver status/limit, including incomplete search. Both schedulers still require the independent food-safety release checks; equipment feasibility alone grants no approval.
+
+## Releasing
+
+Versions follow [Semantic Versioning](https://semver.org); a beta is written `0.1.0-beta.1`.
+
+1. Set the new version in `frontend/package.json` (`npm version --no-git-tag-version`), `backend/app/main.py` and `backend/pyproject.toml` (Python writes it `0.1.0b1`). Regenerate `backend/openapi.json` and both lock files.
+2. Add a section to [CHANGELOG.md](../CHANGELOG.md) whose heading is exactly the version.
+3. Commit to `main`, then tag that commit `v<version>` and push the tag.
+
+The release workflow checks that the versions match, runs all tests, builds both images for amd64 and arm64 and creates the GitHub release. Running it by hand on a branch builds everything and publishes nothing.
+
+Images go to Docker Hub as `kredenz-api` and `kredenz-web` when the repository has the variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`, an access token with read and write permission. The release then also contains a `docker-compose.yml` that uses these images. Without them the release is created from source only. To publish images for an existing release later, set both and run the workflow again on its tag.
+
+The website in `site/` is plain HTML and is published by the pages workflow when it changes on `main`.

@@ -1,0 +1,723 @@
+{
+ "format": "kredenz-recipes",
+ "version": 1,
+ "recipes": [
+  {
+   "id": "example:spaghetti-carbonara:de",
+   "title": "Spaghetti Carbonara",
+   "dish_types": [
+    "main"
+   ],
+   "treat": true,
+   "good_leftover": false,
+   "cuisine": "Italienisch",
+   "servings": {
+    "amount": 4,
+    "basis": "stated"
+   },
+   "active_min": 20,
+   "ingredients": [
+    {
+     "line": "400 g Spaghetti",
+     "name": "Spaghetti",
+     "amount": 400,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "150 g Pancetta oder Guanciale",
+     "name": "Pancetta",
+     "amount": 150,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true
+    },
+    {
+     "line": "4 Eier (Größe M), sehr frisch",
+     "name": "Ei",
+     "amount": 4,
+     "unit": "count",
+     "section": "refrigerated",
+     "certain": true
+    },
+    {
+     "line": "50 g Parmesan oder Pecorino",
+     "name": "Parmesan",
+     "amount": 50,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true
+    },
+    {
+     "line": "10 g Petersilie",
+     "name": "Petersilie",
+     "amount": 10,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "2 Knoblauchzehen (nach Belieben)",
+     "name": "Knoblauch",
+     "amount": 8,
+     "unit": "g",
+     "section": "produce",
+     "certain": false
+    },
+    {
+     "line": "3 EL Olivenöl",
+     "name": "Olivenöl",
+     "amount": 45,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "Schwarzer Pfeffer",
+     "name": "Pfeffer",
+     "amount": null,
+     "unit": null,
+     "section": "dry_goods",
+     "certain": true,
+     "to_taste": true
+    },
+    {
+     "line": "Salz",
+     "name": "Salz",
+     "amount": null,
+     "unit": null,
+     "section": "dry_goods",
+     "certain": true,
+     "to_taste": true
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "Emmi kocht einfach",
+    "url": "https://emmikochteinfach.de/original-spaghetti-carbonara-rezept/",
+    "description": "Mit ganzen Eiern, Speck und Käse, ohne Sahne.",
+    "instructions": [
+     "Spaghetti in reichlich Salzwasser bissfest kochen.",
+     "Inzwischen den Speck würfeln, den Käse reiben, Knoblauch und Petersilie hacken.",
+     "Eier und Käse verquirlen und kräftig pfeffern.",
+     "Speck im Öl knusprig braten, den Herd ausschalten und den Knoblauch in der Restwärme andünsten.",
+     "Die Pfanne vom Herd ziehen, damit das Ei später nicht stockt, und die Spaghetti untermischen.",
+     "Eiermischung zugeben, verrühren und mit etwas Nudelwasser cremig machen.",
+     "Mit Petersilie, Käse und Pfeffer servieren."
+    ],
+    "nutrition": "pro Portion: 695 kcal, 28 g Eiweiß, 72 g Kohlenhydrate, 32 g Fett",
+    "prep_min": 15,
+    "cook_min": 5,
+    "total_min": 20
+   }
+  },
+  {
+   "id": "example:rinderroulade:de",
+   "title": "Klassische Rinderroulade",
+   "dish_types": [
+    "main"
+   ],
+   "treat": true,
+   "good_leftover": true,
+   "cuisine": "Deutsch",
+   "servings": {
+    "amount": 4,
+    "basis": "stated"
+   },
+   "active_min": 50,
+   "ingredients": [
+    {
+     "line": "6 Scheiben Rinderroulade (je 160–200 g)",
+     "name": "Rinderroulade",
+     "amount": 1200,
+     "unit": "g",
+     "section": "meat_fish",
+     "certain": true
+    },
+    {
+     "line": "6 Scheiben durchwachsener Speck",
+     "name": "Durchwachsener Speck",
+     "amount": 90,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": false
+    },
+    {
+     "line": "6 dicke Gewürzgurken",
+     "name": "Gewürzgurke",
+     "amount": 300,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": false
+    },
+    {
+     "line": "12 TL Dijonsenf (2 TL pro Roulade)",
+     "name": "Dijonsenf",
+     "amount": 60,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "2 große Schalotten, klein geschnitten",
+     "name": "Schalotte",
+     "amount": 50,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "1 EL Butterschmalz",
+     "name": "Butterschmalz",
+     "amount": 15,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true
+    },
+    {
+     "line": "1 Bund Suppengrün (Lauch, Möhre, Sellerie)",
+     "name": "Suppengrün",
+     "amount": 1,
+     "unit": "count",
+     "section": "produce",
+     "certain": true,
+     "group": "Für die Sauce"
+    },
+    {
+     "line": "2 große Schalotten, grob geschnitten",
+     "name": "Schalotte",
+     "amount": 50,
+     "unit": "g",
+     "section": "produce",
+     "certain": true,
+     "group": "Für die Sauce"
+    },
+    {
+     "line": "1 TL Tomatenmark",
+     "name": "Tomatenmark",
+     "amount": 5,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": true,
+     "group": "Für die Sauce"
+    },
+    {
+     "line": "1 EL Zucker",
+     "name": "Zucker",
+     "amount": 12,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "Für die Sauce"
+    },
+    {
+     "line": "400 ml trockener Rotwein",
+     "name": "Trockener Rotwein",
+     "amount": 400,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "Für die Sauce"
+    },
+    {
+     "line": "400 ml Rinderfond oder Rinderbrühe",
+     "name": "Rinderfond",
+     "amount": 400,
+     "unit": "ml",
+     "section": "canned_goods",
+     "certain": true,
+     "group": "Für die Sauce"
+    },
+    {
+     "line": "60 g eiskalte Butter, gewürfelt",
+     "name": "Butter",
+     "amount": 60,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Für die Sauce"
+    },
+    {
+     "line": "1 Bund Schnittlauch",
+     "name": "Schnittlauch",
+     "amount": 1,
+     "unit": "count",
+     "section": "produce",
+     "certain": true,
+     "group": "Für die Sauce"
+    },
+    {
+     "line": "Salz und Pfeffer",
+     "name": "Salz",
+     "amount": null,
+     "unit": null,
+     "section": "dry_goods",
+     "certain": true,
+     "to_taste": true,
+     "group": "Für die Sauce"
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "Emmi kocht einfach",
+    "url": "https://emmikochteinfach.de/klassische-rinderroulade/",
+    "description": "Mit Speck, Gurke und Senf gefüllt, in Rotwein geschmort.",
+    "instructions": [
+     "Das Fleisch 0,5 bis 1 cm dünn klopfen, salzen und pfeffern.",
+     "Jede Scheibe mit Senf bestreichen und mit Speck, Gurke und Schalotten belegen.",
+     "Die Seiten einschlagen, aufrollen und mit Küchengarn binden. Den Ofen auf 160 °C Umluft vorheizen.",
+     "Die Rouladen im heißen Butterschmalz rundum kräftig anbraten und herausnehmen.",
+     "Suppengrün, Schalotten, Tomatenmark und Zucker 5 Minuten andünsten. Den Wein in drei Teilen zugießen und jeweils einkochen lassen.",
+     "Fond und Rouladen zugeben und 90 Minuten im Ofen schmoren, bis das Fleisch zart ist.",
+     "Die Sauce durch ein Sieb streichen, 3 bis 5 Minuten einkochen und vom Herd nehmen. Die kalte Butter unterrühren und mit Schnittlauch servieren."
+    ],
+    "nutrition": "pro Portion: 822 kcal, 70 g Eiweiß, 13 g Kohlenhydrate, 45 g Fett",
+    "prep_min": 50,
+    "cook_min": 90,
+    "total_min": 140
+   }
+  },
+  {
+   "id": "example:schokobroetchen:de",
+   "title": "Schokobrötchen",
+   "dish_types": [
+    "breakfast",
+    "snack"
+   ],
+   "treat": true,
+   "good_leftover": null,
+   "cuisine": "Deutsch",
+   "servings": {
+    "amount": 8,
+    "basis": "stated"
+   },
+   "active_min": 45,
+   "ingredients": [
+    {
+     "line": "100 g Milch",
+     "name": "Milch",
+     "amount": 100,
+     "unit": "ml",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Mehlkochstück"
+    },
+    {
+     "line": "25 g Weizenmehl Type 550",
+     "name": "Weizenmehl Type 550",
+     "amount": 25,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "Mehlkochstück"
+    },
+    {
+     "line": "500 g Weizenmehl Type 550",
+     "name": "Weizenmehl Type 550",
+     "amount": 500,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "Hauptteig"
+    },
+    {
+     "line": "60 g kalte Butter",
+     "name": "Butter",
+     "amount": 60,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Hauptteig"
+    },
+    {
+     "line": "250 g Milch",
+     "name": "Milch",
+     "amount": 250,
+     "unit": "ml",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Hauptteig"
+    },
+    {
+     "line": "5 g Hefe",
+     "name": "Hefe",
+     "amount": 5,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Hauptteig"
+    },
+    {
+     "line": "9 g Salz",
+     "name": "Salz",
+     "amount": null,
+     "unit": null,
+     "section": "dry_goods",
+     "certain": true,
+     "to_taste": true,
+     "group": "Hauptteig"
+    },
+    {
+     "line": "30 g Zucker",
+     "name": "Zucker",
+     "amount": 30,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "Hauptteig"
+    },
+    {
+     "line": "75 g Schokotropfen",
+     "name": "Schokotropfen",
+     "amount": 75,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "Hauptteig"
+    },
+    {
+     "line": "1 Eigelb",
+     "name": "Ei",
+     "amount": 1,
+     "unit": "count",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Zum Bestreichen"
+    },
+    {
+     "line": "2 EL Milch",
+     "name": "Milch",
+     "amount": 30,
+     "unit": "ml",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Zum Bestreichen"
+    },
+    {
+     "line": "1 Prise Salz",
+     "name": "Salz",
+     "amount": null,
+     "unit": null,
+     "section": "dry_goods",
+     "certain": true,
+     "to_taste": true,
+     "group": "Zum Bestreichen"
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "josemola.de",
+    "url": "https://josemola.de/rezepte/schokobroetchen/",
+    "description": "Weiche Milchbrötchen mit Schokostückchen. Der Teig ruht rund vier Stunden.",
+    "instructions": [
+     "Milch und Mehl für das Kochstück unter Rühren erhitzen, bis es wie Pudding ist, und abgedeckt abkühlen lassen.",
+     "Mit den Zutaten des Hauptteigs glatt kneten. Mit 220 g Milch beginnen und den Rest nach Bedarf zugeben.",
+     "Die Schokotropfen unterheben und den Teig abgedeckt 3 Stunden ruhen lassen.",
+     "In 8 Stücke teilen, rund formen und 45 bis 60 Minuten ruhen lassen, oder 8 bis 18 Stunden im Kühlschrank.",
+     "Den Ofen auf 180 °C Umluft vorheizen. Eigelb, Milch und Salz verquirlen und die Brötchen bestreichen.",
+     "15 bis 17 Minuten goldbraun backen und auf einem Gitter auskühlen lassen."
+    ],
+    "prep_min": 45,
+    "cook_min": 15
+   }
+  },
+  {
+   "id": "example:lentil-soup:de",
+   "title": "Linsensuppe",
+   "dish_types": [
+    "main"
+   ],
+   "treat": false,
+   "good_leftover": true,
+   "cuisine": null,
+   "servings": {
+    "amount": 11,
+    "basis": "stated"
+   },
+   "active_min": 15,
+   "ingredients": [
+    {
+     "line": "30 ml Olivenöl",
+     "name": "Olivenöl",
+     "amount": 30,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "120 g Karotte",
+     "name": "Karotte",
+     "amount": 120,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "80 g Staudensellerie",
+     "name": "Staudensellerie",
+     "amount": 80,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "80 g Zwiebel",
+     "name": "Zwiebel",
+     "amount": 80,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "8 g Knoblauch",
+     "name": "Knoblauch",
+     "amount": 8,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "380 g Linsen",
+     "name": "Linsen",
+     "amount": 380,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "410 g Stückige Tomaten",
+     "name": "Stückige Tomaten",
+     "amount": 410,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": true
+    },
+    {
+     "line": "480 ml Gemüsebrühe",
+     "name": "Gemüsebrühe",
+     "amount": 480,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "National Heart, Lung, and Blood Institute",
+    "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/lentil-soup",
+    "description": "Schmeckt am nächsten Tag noch besser.",
+    "instructions": [
+     "Karotten, Sellerie und Zwiebel im Öl weich dünsten.",
+     "Knoblauch, Oregano, Basilikum und Pfeffer 2 Minuten mitgaren.",
+     "Linsen, Tomaten, Brühe und 1,5 l Wasser zugeben.",
+     "Aufkochen und mindestens 1 Stunde köcheln, bis die Linsen weich sind."
+    ],
+    "nutrition": "pro Portion: 151 kcal, 9 g Eiweiß, 7 g Ballaststoffe, 24 g Kohlenhydrate, 3 g Fett",
+    "prep_min": 15,
+    "cook_min": 90,
+    "total_min": 105
+   }
+  },
+  {
+   "id": "example:creamy-squash-soup-shredded-apples:de",
+   "title": "Kürbissuppe mit Apfel",
+   "dish_types": [
+    "main"
+   ],
+   "treat": false,
+   "good_leftover": true,
+   "cuisine": null,
+   "servings": {
+    "amount": 4,
+    "basis": "stated"
+   },
+   "active_min": 10,
+   "ingredients": [
+    {
+     "line": "900 g Kürbispüree",
+     "name": "Kürbispüree",
+     "amount": 900,
+     "unit": "g",
+     "section": "frozen",
+     "certain": true
+    },
+    {
+     "line": "300 g Apfel",
+     "name": "Apfel",
+     "amount": 300,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "15 ml Olivenöl",
+     "name": "Olivenöl",
+     "amount": 15,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "710 ml Kondensmilch",
+     "name": "Kondensmilch",
+     "amount": 710,
+     "unit": "ml",
+     "section": "canned_goods",
+     "certain": true
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "National Heart, Lung, and Blood Institute",
+    "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/creamy-squash-soup-shredded-apples",
+    "description": "Cremig, mild und in 30 Minuten fertig.",
+    "instructions": [
+     "Das Kürbispüree auftauen.",
+     "Äpfel raspeln, etwas zum Garnieren beiseitelegen und den Rest 5 Minuten im Öl weich dünsten.",
+     "Kürbis und Lebkuchengewürz einrühren und die Kondensmilch nach und nach zugeben.",
+     "Mit Salz und Pfeffer abschmecken, bis kurz vor dem Kochen erhitzen und mit Apfel servieren."
+    ],
+    "nutrition": "pro Portion: 334 kcal, 18 g Eiweiß, 5 g Ballaststoffe, 62 g Kohlenhydrate, 4 g Fett",
+    "prep_min": 10,
+    "cook_min": 20,
+    "total_min": 30
+   }
+  },
+  {
+   "id": "example:minestrone-soup:de",
+   "title": "Minestrone",
+   "dish_types": [
+    "main"
+   ],
+   "treat": false,
+   "good_leftover": true,
+   "cuisine": null,
+   "servings": {
+    "amount": 16,
+    "basis": "stated"
+   },
+   "active_min": 15,
+   "ingredients": [
+    {
+     "line": "60 ml Olivenöl",
+     "name": "Olivenöl",
+     "amount": 60,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "4 g Knoblauch",
+     "name": "Knoblauch",
+     "amount": 4,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "210 g Zwiebel",
+     "name": "Zwiebel",
+     "amount": 210,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "150 g Staudensellerie",
+     "name": "Staudensellerie",
+     "amount": 150,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "170 g Tomatenmark",
+     "name": "Tomatenmark",
+     "amount": 170,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": true
+    },
+    {
+     "line": "120 g Karotte",
+     "name": "Karotte",
+     "amount": 120,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "330 g Weißkohl",
+     "name": "Weißkohl",
+     "amount": 330,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "450 g Stückige Tomaten",
+     "name": "Stückige Tomaten",
+     "amount": 450,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": true
+    },
+    {
+     "line": "440 g Kidneybohnen",
+     "name": "Kidneybohnen",
+     "amount": 440,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": true
+    },
+    {
+     "line": "220 g Erbsen",
+     "name": "Erbsen",
+     "amount": 220,
+     "unit": "g",
+     "section": "frozen",
+     "certain": true
+    },
+    {
+     "line": "150 g Grüne Bohnen",
+     "name": "Grüne Bohnen",
+     "amount": 150,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "200 g Spaghetti",
+     "name": "Spaghetti",
+     "amount": 200,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "National Heart, Lung, and Blood Institute",
+    "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/minestrone-soup",
+    "description": "Italienische Gemüsesuppe mit Bohnen, Erbsen und Nudeln.",
+    "instructions": [
+     "Knoblauch, Zwiebel und Sellerie 5 Minuten im Öl dünsten.",
+     "Alles außer den Nudeln mit 2,6 l Wasser zugeben.",
+     "Aufkochen und zugedeckt 45 Minuten köcheln, bis das Gemüse weich ist.",
+     "Die gebrochenen Spaghetti kurz mitgaren und heiß servieren."
+    ],
+    "nutrition": "pro Portion: 153 kcal, 4 g Fett",
+    "prep_min": 15,
+    "cook_min": 60,
+    "total_min": 75
+   }
+  }
+ ]
+}

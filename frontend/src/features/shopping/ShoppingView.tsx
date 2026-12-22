@@ -5,7 +5,7 @@ import type {Pending} from '../../offline/storage';
 import type {components} from '../../api/schema';
 import {ApiError,apiRequest} from '../../api/client';
 import {locales,translate,useI18n} from '../../i18n';
-import {formatDate,formatExactDecimal} from '../../i18n/format';
+import {formatAmount,formatDate} from '../../i18n/format';
 import {destinationHref} from '../../navigation';
 import {useSession} from '../account/SessionContext';
 import {Amount,CategoryPicker,ErrorBox,Form,SectionName,StateName,UnitPicker,sections,useAction,useRead,type Component,type Lot,type Shopping,type Store} from './common';
@@ -134,7 +134,7 @@ export function ShoppingView({active,onRecipesChanged}:{active:boolean;onRecipes
     {stale&&calculateButton}
     {value&&<>
      {!!value.conflicts.length&&<details className="shopping-conflicts" open><summary>{t('shopping.conflicts')}</summary><ul>{value.conflicts.map((conflict,index)=>{
-      const params={...conflict.params};if(params.quantity)params.quantity=formatExactDecimal(params.quantity,language);if(params.unit==='count')params.unit=t('nutrition.unit.count');
+      const params={...conflict.params};if(params.quantity)params.quantity=formatAmount(params.quantity,params.unit??'',language);if(params.unit==='count')params.unit=t('nutrition.unit.count');
       const lot=lots.data?.find(item=>item.id===conflict.lot_id);const batch=batches.data?.find(item=>item.id===conflict.production_id);
       return <li key={conflict.code+':'+(conflict.source_id??'')+index}><p>{translate('errors.'+conflict.code,params)}</p>{conflict.raw_line&&<p className="original-line">{conflict.raw_line}</p>}{lot&&<p>{lot.label} · {lot.location}</p>}{batch&&<p>{batch.title}</p>}
        {['SHOPPING_SOURCE_VERSION_CHANGED','SHOPPING_PLAN_BASIS_CHANGED'].includes(conflict.code)?<a href={destinationHref('week',selected)}>{t('shopping.openWeek')}</a>:<button type="button" className="secondary" disabled={offline} onClick={()=>setPane(conflict.lot_id?'inventory':'purchases')}>{t('shopping.review')}</button>}

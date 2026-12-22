@@ -9,9 +9,9 @@ from app.core.auth import COOKIE_NAME, MembershipContext, require_membership, re
 from app.core.database import get_db
 from app.core.errors import ErrorResponse, fail
 from app.modules.accounts import service
-from app.modules.accounts.models import Household, LoginSession, Membership, User, UserAvatar
+from app.modules.accounts.models import Household, Installation, LoginSession, Membership, User, UserAvatar
 from app.modules.accounts.pictures import avatar_picture
-from app.modules.accounts.schemas import (AdminHousehold, AvatarInput, AvatarResult, HouseholdInput, HouseholdResult, LanguageInput, LanguageResult, LoginInput,
+from app.modules.accounts.schemas import (AdminHousehold, AvatarInput, AvatarResult, HouseholdInput, HouseholdResult, InstallationSettings, LanguageInput, LanguageResult, LoginInput,
                                           MemberCreated, MemberResult, MeResult, SessionResult, UserInput, UserResult)
 
 router = APIRouter(prefix='/api/v1', responses={status: {'model': ErrorResponse} for status in (401,403,404,409,422,503)})
@@ -21,6 +21,11 @@ router = APIRouter(prefix='/api/v1', responses={status: {'model': ErrorResponse}
 def users(db: Session = Depends(get_db, scope='function')):
     rows = db.scalars(select(User).where(User.disabled_at.is_(None)).order_by(User.login_normalized))
     return [UserResult(user_id=user.id, login=user.login_normalized) for user in rows]
+
+
+@router.get('/settings', response_model=InstallationSettings)
+def installation_settings(db: Session = Depends(get_db, scope='function')):
+    return InstallationSettings(default_language=db.get_one(Installation, 1).default_language)
 
 
 @router.post('/sessions', response_model=SessionResult, dependencies=[Depends(require_origin)])
@@ -133,6 +138,14 @@ def admin_households(db: Session = Depends(get_db, scope='function')):
 def admin_create_household(body: HouseholdInput, request: Request, db: Session = Depends(get_db, scope='function')):
     household = service.create_household(db, body.name, None, body.timezone, request.app.state.clock())
     return HouseholdResult(id=household.id, name=household.name, timezone=household.timezone)
+
+
+@router.put('/admin/settings', response_model=InstallationSettings, dependencies=[Depends(require_origin)])
+def admin_change_settings(body: InstallationSettings, request: Request, db: Session = Depends(get_db, scope='function')):
+    installation = db.get_one(Installation, 1)
+    installation.default_language = body.default_language
+    installation.updated_at = request.app.state.clock()
+    return body
 
 
 @router.post('/admin/users', response_model=UserResult, status_code=201, dependencies=[Depends(require_origin)])

@@ -62,7 +62,7 @@ def test_migration_database_outage_and_recovery(tmp_path):
         engine = create_database_engine(settings)
         try:
             with engine.connect() as connection:
-                assert connection.scalar(text('SELECT version_num FROM alembic_version')) == '0025'
+                assert connection.scalar(text('SELECT version_num FROM alembic_version')) == '0026'
             from app.core.models import Base
             assert set(inspect(engine).get_table_names()) == set(Base.metadata.tables) | {'alembic_version'}
         finally:

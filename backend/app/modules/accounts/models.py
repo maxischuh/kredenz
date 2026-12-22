@@ -11,9 +11,21 @@ from app.core.clock import utc_now
 class User(IdentityMixin, Base):
     __tablename__ = 'users'
     login_normalized: Mapped[str] = mapped_column(String(200), unique=True)
-    ui_language: Mapped[str] = mapped_column(String(2), default='de', server_default='de')
+    ui_language: Mapped[str] = mapped_column(String(2), default='en', server_default='en')
     __table_args__ = (CheckConstraint("ui_language IN ('de', 'en')", name='user_ui_language'),)
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Installation(Base):
+    """The single row of settings that apply to everyone."""
+    __tablename__ = 'installation'
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    default_language: Mapped[str] = mapped_column(String(2))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        CheckConstraint('id = 1', name='installation_single_row'),
+        CheckConstraint("default_language IN ('de', 'en')", name='installation_default_language'),
+    )
 
 
 class UserAvatar(IdentityMixin, Base):

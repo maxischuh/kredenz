@@ -50,6 +50,14 @@ export function mondayForInstant(instant:Date,timeZone:string):string {
   return date.toISOString().slice(0,10);
 }
 
+/** An amount to buy or use. Scaling a recipe for 11 to 2 people leaves an endless fraction; only the display is shortened. */
+export function formatAmount(value:string,unit:string,language:Language=getLanguage()):string {
+  if(!/\.\d{3}/.test(value))return formatExactDecimal(value,language);
+  const number=Number(value);
+  const whole=(unit==='g'||unit==='ml')&&Math.abs(number)>=10;
+  const digits=Math.max(3,value.replace('-','').indexOf('.'));
+  return new Intl.NumberFormat(locales[language],whole?{maximumFractionDigits:0}:{maximumSignificantDigits:digits}).format(number);
+}
 export function formatExactDecimal(value:string,language:Language=getLanguage()):string {
   const match=/^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
   if(!match)throw new Error('Invalid canonical decimal');

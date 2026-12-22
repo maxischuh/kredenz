@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ApiError,apiRequest} from '../../api/client';
 import {errorText,useI18n,translate,type Language} from '../../i18n';
-import {formatExactDecimal,withUnit} from '../../i18n/format';
+import {formatAmount,withUnit} from '../../i18n/format';
 import {useSession} from '../account/SessionContext';
 import type {components} from '../../api/schema';
 
@@ -59,5 +59,5 @@ export function UnitPicker({value,onChange,label,disabled=false}:{value:string;o
   {!['g','kg','ml','l','count'].includes(value)&&<option value={value}>{value}</option>}
  </select></label>;
 }
-export function amountText(value:string,unit:string,language:Language){return withUnit(formatExactDecimal(value,language),unit==='count'?translate('shopping.unit.count',{},language):unit);}
+export function amountText(value:string,unit:string,language:Language){return withUnit(formatAmount(value,unit,language),unit==='count'?translate('shopping.unit.count',{},language):unit);}
 export function Amount({value,unit}:{value:string;unit:string}){const {language}=useI18n();return <span className="exact-quantity">{amountText(value,unit,language)}</span>;}

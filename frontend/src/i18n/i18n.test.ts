@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { catalogs, changeLanguage, getLanguage, initializeI18n, setAccountLanguage, translate, errorText } from './index';
+import { catalogs, changeLanguage, getLanguage, initializeI18n, setAccountLanguage, setDefaultLanguage, translate, errorText } from './index';
 import { ApiError, apiRequest } from '../api/client';
 import { formatDate, formatNumber, formatPercent, formatQuantity, formatTime, parseDecimal } from './format';
 
@@ -20,14 +20,28 @@ it('has identical nonempty keys, interpolation names and plural families', () =>
   expect(translate('constructor', {}, 'de')).toBe('Etwas ist schiefgelaufen.');
 });
 
-it('defaults to German without browser detection and persists only explicit anonymous choices', async () => {
-  vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+it('defaults to English without browser detection and persists only explicit anonymous choices', async () => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE');
+  initializeI18n();
+  expect(getLanguage()).toBe('en');
+  await changeLanguage('de');
+  setAccountLanguage(null); initializeI18n();
+  expect(getLanguage()).toBe('de');
+  expect(document.documentElement.lang).toBe('de');
+});
+
+it('applies the installation default until a person chooses', async () => {
+  setDefaultLanguage('de');
+  expect(getLanguage()).toBe('de');
   initializeI18n();
   expect(getLanguage()).toBe('de');
-  await changeLanguage('en');
-  setAccountLanguage(null); initializeI18n();
+  setAccountLanguage('first', 'en');
+  setDefaultLanguage('de');
   expect(getLanguage()).toBe('en');
-  expect(document.documentElement.lang).toBe('en');
+  setAccountLanguage(null);
+  await changeLanguage('en');
+  setDefaultLanguage('de');
+  expect(getLanguage()).toBe('en');
 });
 
 it('isolates anonymous and account choices and ignores stale account saves', async () => {
@@ -78,6 +92,7 @@ it('formats explicit locales and calendar days without changing business values'
 
 
 it('localizes structured limits and never uses raw diagnostic prose', async () => {
+  setDefaultLanguage('de');
   const limit = new ApiError(413,'IMPORT_LIMIT',{limit:'upload_bytes',maximum:1024});
   expect(errorText(limit)).toContain('Dateigröße in Bytes');
   expect(errorText(limit)).toContain('1.024');

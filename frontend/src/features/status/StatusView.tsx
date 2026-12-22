@@ -28,5 +28,6 @@ export function StatusView() {
   return <section className="system-status" aria-labelledby="status-title"><h2 id="status-title">{t('status.title')}</h2>
       <dl aria-live="polite"><dt>{t('status.api')}</dt><dd>{t(`status.${api}`)}</dd>
         <dt>{t('status.database')}</dt><dd>{t(`status.${database}`)}</dd></dl>
+      <p><a href="https://github.com/maxischuh/kredenz" target="_blank" rel="noreferrer">{t('status.source')}</a></p>
     </section>;
 }

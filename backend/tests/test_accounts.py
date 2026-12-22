@@ -32,7 +32,13 @@ def seed_before_username_links(engine):
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE users ALTER password_hash SET DEFAULT '!'"))
         connection.execute(text("ALTER TABLE memberships ALTER role SET DEFAULT 'member'"))
-    return seed(engine)
+        # Creating a user reads the default language, which arrives with 0026.
+        connection.execute(text("CREATE TABLE installation (id integer PRIMARY KEY, default_language varchar(2), updated_at timestamptz)"))
+        connection.execute(text("INSERT INTO installation VALUES (1, 'en', now())"))
+    ids = seed(engine)
+    with engine.begin() as connection:
+        connection.execute(text('DROP TABLE installation'))
+    return ids
 
 
 def client(app, name):

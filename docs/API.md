@@ -5,6 +5,7 @@ Prefix /api/v1. H means /households/{household_id}. JSON uses snake_case, string
 | Method and path | Request and success |
 | --- | --- |
 | GET /health/live and /health/ready | 200 status=ok. Only ready returns 503 when DB unavailable |
+| GET /settings | 200 default_language de or en. No session |
 | GET /users | 200 user_id and login of every active user. No session |
 | POST /sessions | login. 200 user_id, csrf_token and session cookie; 404 USER_NOT_FOUND |
 | DELETE /sessions/current | 204 and server-side revocation |
@@ -14,6 +15,7 @@ Prefix /api/v1. H means /households/{household_id}. JSON uses snake_case, string
 | GET, PUT, DELETE /me/avatar/picture | Own picture only. GET 200 image/jpeg or 404; PUT raw JPEG, PNG, WebP or GIF bytes, 200 avatar, 422 INVALID_PICTURE, 413 REQUEST_LIMIT; DELETE 200 avatar |
 | GET H/members | 200 active profiles |
 | GET, POST /admin/households | All households with members / name, timezone. 201. No session |
+| PUT /admin/settings | default_language de or en. 200 the saved settings. Applies to new users and to browsers without a choice. No session |
 | POST /admin/users | login, optional household_id. 201 user_id, login. No session |
 | POST /admin/households/{id}/members | login. 201 membership_id. No session |
 | DELETE /admin/households/{id}/members/{id} | Ends membership. 204. No session |

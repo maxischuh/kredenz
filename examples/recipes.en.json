@@ -1,0 +1,723 @@
+{
+ "format": "kredenz-recipes",
+ "version": 1,
+ "recipes": [
+  {
+   "id": "example:spaghetti-carbonara:en",
+   "title": "Spaghetti carbonara",
+   "dish_types": [
+    "main"
+   ],
+   "treat": true,
+   "good_leftover": false,
+   "cuisine": "Italian",
+   "servings": {
+    "amount": 4,
+    "basis": "stated"
+   },
+   "active_min": 20,
+   "ingredients": [
+    {
+     "line": "400 g spaghetti",
+     "name": "Spaghetti",
+     "amount": 400,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "150 g pancetta or guanciale",
+     "name": "Pancetta",
+     "amount": 150,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true
+    },
+    {
+     "line": "4 medium eggs, very fresh",
+     "name": "Egg",
+     "amount": 4,
+     "unit": "count",
+     "section": "refrigerated",
+     "certain": true
+    },
+    {
+     "line": "50 g Parmesan or pecorino",
+     "name": "Parmesan",
+     "amount": 50,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true
+    },
+    {
+     "line": "10 g parsley",
+     "name": "Parsley",
+     "amount": 10,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "2 garlic cloves (optional)",
+     "name": "Garlic",
+     "amount": 8,
+     "unit": "g",
+     "section": "produce",
+     "certain": false
+    },
+    {
+     "line": "3 tbsp olive oil",
+     "name": "Olive oil",
+     "amount": 45,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "Black pepper",
+     "name": "Pepper",
+     "amount": null,
+     "unit": null,
+     "section": "dry_goods",
+     "certain": true,
+     "to_taste": true
+    },
+    {
+     "line": "Salt",
+     "name": "Salt",
+     "amount": null,
+     "unit": null,
+     "section": "dry_goods",
+     "certain": true,
+     "to_taste": true
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "Emmi kocht einfach",
+    "url": "https://emmikochteinfach.de/original-spaghetti-carbonara-rezept/",
+    "description": "With whole eggs, pancetta and cheese, no cream.",
+    "instructions": [
+     "Cook the spaghetti in plenty of salted water until al dente.",
+     "Meanwhile dice the pancetta, grate the cheese and chop garlic and parsley.",
+     "Whisk eggs and cheese and season generously with pepper.",
+     "Fry the pancetta in the oil until crisp, turn off the heat and soften the garlic in the remaining heat.",
+     "Take the pan off the stove so the egg will not scramble, and mix in the spaghetti.",
+     "Add the egg mixture, stir and loosen with a little pasta water until creamy.",
+     "Serve with parsley, cheese and pepper."
+    ],
+    "nutrition": "per serving: 695 kcal, 28 g protein, 72 g carbs, 32 g fat",
+    "prep_min": 15,
+    "cook_min": 5,
+    "total_min": 20
+   }
+  },
+  {
+   "id": "example:rinderroulade:en",
+   "title": "Classic beef roulade",
+   "dish_types": [
+    "main"
+   ],
+   "treat": true,
+   "good_leftover": true,
+   "cuisine": "German",
+   "servings": {
+    "amount": 4,
+    "basis": "stated"
+   },
+   "active_min": 50,
+   "ingredients": [
+    {
+     "line": "6 slices of beef for roulades (160–200 g each)",
+     "name": "Beef for roulades",
+     "amount": 1200,
+     "unit": "g",
+     "section": "meat_fish",
+     "certain": true
+    },
+    {
+     "line": "6 slices of streaky bacon",
+     "name": "Streaky bacon",
+     "amount": 90,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": false
+    },
+    {
+     "line": "6 large pickled gherkins",
+     "name": "Pickled gherkin",
+     "amount": 300,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": false
+    },
+    {
+     "line": "12 tsp Dijon mustard (2 tsp per roulade)",
+     "name": "Dijon mustard",
+     "amount": 60,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "2 large shallots, finely chopped",
+     "name": "Shallot",
+     "amount": 50,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "1 tbsp clarified butter",
+     "name": "Clarified butter",
+     "amount": 15,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true
+    },
+    {
+     "line": "1 bunch of soup vegetables (leek, carrot, celeriac)",
+     "name": "Soup vegetables",
+     "amount": 1,
+     "unit": "count",
+     "section": "produce",
+     "certain": true,
+     "group": "For the sauce"
+    },
+    {
+     "line": "2 large shallots, roughly chopped",
+     "name": "Shallot",
+     "amount": 50,
+     "unit": "g",
+     "section": "produce",
+     "certain": true,
+     "group": "For the sauce"
+    },
+    {
+     "line": "1 tsp tomato paste",
+     "name": "Tomato paste",
+     "amount": 5,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": true,
+     "group": "For the sauce"
+    },
+    {
+     "line": "1 tbsp sugar",
+     "name": "Sugar",
+     "amount": 12,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "For the sauce"
+    },
+    {
+     "line": "400 ml dry red wine",
+     "name": "Dry red wine",
+     "amount": 400,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "For the sauce"
+    },
+    {
+     "line": "400 ml beef stock",
+     "name": "Beef stock",
+     "amount": 400,
+     "unit": "ml",
+     "section": "canned_goods",
+     "certain": true,
+     "group": "For the sauce"
+    },
+    {
+     "line": "60 g ice-cold butter, diced",
+     "name": "Butter",
+     "amount": 60,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "For the sauce"
+    },
+    {
+     "line": "1 bunch of chives",
+     "name": "Chives",
+     "amount": 1,
+     "unit": "count",
+     "section": "produce",
+     "certain": true,
+     "group": "For the sauce"
+    },
+    {
+     "line": "Salt and pepper",
+     "name": "Salt",
+     "amount": null,
+     "unit": null,
+     "section": "dry_goods",
+     "certain": true,
+     "to_taste": true,
+     "group": "For the sauce"
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "Emmi kocht einfach",
+    "url": "https://emmikochteinfach.de/klassische-rinderroulade/",
+    "description": "Filled with bacon, pickle and mustard, braised in red wine.",
+    "instructions": [
+     "Pound the beef to 0.5–1 cm and season with salt and pepper.",
+     "Spread each slice with mustard and top with bacon, gherkin and shallots.",
+     "Fold in the sides, roll up and tie with kitchen string. Heat the oven to 160 °C fan.",
+     "Brown the roulades all over in the hot clarified butter and take them out.",
+     "Soften soup vegetables, shallots, tomato paste and sugar for 5 minutes. Add the wine in three parts, letting each reduce.",
+     "Add stock and roulades and braise in the oven for 90 minutes until tender.",
+     "Press the sauce through a sieve, reduce for 3 to 5 minutes and take off the heat. Stir in the cold butter and serve with chives."
+    ],
+    "nutrition": "per serving: 822 kcal, 70 g protein, 13 g carbs, 45 g fat",
+    "prep_min": 50,
+    "cook_min": 90,
+    "total_min": 140
+   }
+  },
+  {
+   "id": "example:schokobroetchen:en",
+   "title": "Chocolate chip rolls",
+   "dish_types": [
+    "breakfast",
+    "snack"
+   ],
+   "treat": true,
+   "good_leftover": null,
+   "cuisine": "German",
+   "servings": {
+    "amount": 8,
+    "basis": "stated"
+   },
+   "active_min": 45,
+   "ingredients": [
+    {
+     "line": "100 g milk",
+     "name": "Milk",
+     "amount": 100,
+     "unit": "ml",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Cooked flour paste"
+    },
+    {
+     "line": "25 g bread flour",
+     "name": "Bread flour",
+     "amount": 25,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "Cooked flour paste"
+    },
+    {
+     "line": "500 g bread flour",
+     "name": "Bread flour",
+     "amount": 500,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "Main dough"
+    },
+    {
+     "line": "60 g cold butter",
+     "name": "Butter",
+     "amount": 60,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Main dough"
+    },
+    {
+     "line": "250 g milk",
+     "name": "Milk",
+     "amount": 250,
+     "unit": "ml",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Main dough"
+    },
+    {
+     "line": "5 g yeast",
+     "name": "Fresh yeast",
+     "amount": 5,
+     "unit": "g",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Main dough"
+    },
+    {
+     "line": "9 g salt",
+     "name": "Salt",
+     "amount": null,
+     "unit": null,
+     "section": "dry_goods",
+     "certain": true,
+     "to_taste": true,
+     "group": "Main dough"
+    },
+    {
+     "line": "30 g sugar",
+     "name": "Sugar",
+     "amount": 30,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "Main dough"
+    },
+    {
+     "line": "75 g chocolate chips",
+     "name": "Chocolate chips",
+     "amount": 75,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true,
+     "group": "Main dough"
+    },
+    {
+     "line": "1 egg yolk",
+     "name": "Egg",
+     "amount": 1,
+     "unit": "count",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Egg wash"
+    },
+    {
+     "line": "2 tbsp milk",
+     "name": "Milk",
+     "amount": 30,
+     "unit": "ml",
+     "section": "refrigerated",
+     "certain": true,
+     "group": "Egg wash"
+    },
+    {
+     "line": "1 pinch of salt",
+     "name": "Salt",
+     "amount": null,
+     "unit": null,
+     "section": "dry_goods",
+     "certain": true,
+     "to_taste": true,
+     "group": "Egg wash"
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "josemola.de",
+    "url": "https://josemola.de/rezepte/schokobroetchen/",
+    "description": "Soft milk rolls with chocolate chips. The dough rests for about four hours.",
+    "instructions": [
+     "Heat milk and flour for the paste, stirring, until it looks like pudding. Cover and let it cool.",
+     "Knead with the main dough ingredients until smooth. Start with 220 g of the milk and add the rest as needed.",
+     "Fold in the chocolate chips, cover and rest the dough for 3 hours.",
+     "Divide into 8 pieces, shape into balls and rest for 45 to 60 minutes, or 8 to 18 hours in the fridge.",
+     "Heat the oven to 180 °C fan. Whisk egg yolk, milk and salt and brush the rolls.",
+     "Bake for 15 to 17 minutes until golden and cool on a rack."
+    ],
+    "prep_min": 45,
+    "cook_min": 15
+   }
+  },
+  {
+   "id": "example:lentil-soup:en",
+   "title": "Lentil soup",
+   "dish_types": [
+    "main"
+   ],
+   "treat": false,
+   "good_leftover": true,
+   "cuisine": null,
+   "servings": {
+    "amount": 11,
+    "basis": "stated"
+   },
+   "active_min": 15,
+   "ingredients": [
+    {
+     "line": "30 ml Olive oil",
+     "name": "Olive oil",
+     "amount": 30,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "120 g Carrot",
+     "name": "Carrot",
+     "amount": 120,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "80 g Celery",
+     "name": "Celery",
+     "amount": 80,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "80 g Onion",
+     "name": "Onion",
+     "amount": 80,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "8 g Garlic",
+     "name": "Garlic",
+     "amount": 8,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "380 g Lentils",
+     "name": "Lentils",
+     "amount": 380,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "410 g Chopped tomatoes",
+     "name": "Chopped tomatoes",
+     "amount": 410,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": true
+    },
+    {
+     "line": "480 ml Vegetable broth",
+     "name": "Vegetable broth",
+     "amount": 480,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "National Heart, Lung, and Blood Institute",
+    "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/lentil-soup",
+    "description": "Tastes even better the next day.",
+    "instructions": [
+     "Soften the carrots, celery and onion in the oil.",
+     "Add garlic, oregano, basil and pepper and cook for 2 minutes.",
+     "Stir in lentils, tomatoes, broth and 1.5 l water.",
+     "Bring to a boil and simmer for at least 1 hour until the lentils are tender."
+    ],
+    "nutrition": "per serving: 151 kcal, 9 g protein, 7 g fibre, 24 g carbs, 3 g fat",
+    "prep_min": 15,
+    "cook_min": 90,
+    "total_min": 105
+   }
+  },
+  {
+   "id": "example:creamy-squash-soup-shredded-apples:en",
+   "title": "Squash soup with apple",
+   "dish_types": [
+    "main"
+   ],
+   "treat": false,
+   "good_leftover": true,
+   "cuisine": null,
+   "servings": {
+    "amount": 4,
+    "basis": "stated"
+   },
+   "active_min": 10,
+   "ingredients": [
+    {
+     "line": "900 g Squash purée",
+     "name": "Squash purée",
+     "amount": 900,
+     "unit": "g",
+     "section": "frozen",
+     "certain": true
+    },
+    {
+     "line": "300 g Apple",
+     "name": "Apple",
+     "amount": 300,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "15 ml Olive oil",
+     "name": "Olive oil",
+     "amount": 15,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "710 ml Evaporated milk",
+     "name": "Evaporated milk",
+     "amount": 710,
+     "unit": "ml",
+     "section": "canned_goods",
+     "certain": true
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "National Heart, Lung, and Blood Institute",
+    "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/creamy-squash-soup-shredded-apples",
+    "description": "Creamy, mild and ready in 30 minutes.",
+    "instructions": [
+     "Defrost the squash purée.",
+     "Shred the apples, set some aside and soften the rest in the oil for 5 minutes.",
+     "Stir in squash and pumpkin pie spice, then the evaporated milk a little at a time.",
+     "Season, heat until just about to boil and serve topped with apple."
+    ],
+    "nutrition": "per serving: 334 kcal, 18 g protein, 5 g fibre, 62 g carbs, 4 g fat",
+    "prep_min": 10,
+    "cook_min": 20,
+    "total_min": 30
+   }
+  },
+  {
+   "id": "example:minestrone-soup:en",
+   "title": "Minestrone",
+   "dish_types": [
+    "main"
+   ],
+   "treat": false,
+   "good_leftover": true,
+   "cuisine": null,
+   "servings": {
+    "amount": 16,
+    "basis": "stated"
+   },
+   "active_min": 15,
+   "ingredients": [
+    {
+     "line": "60 ml Olive oil",
+     "name": "Olive oil",
+     "amount": 60,
+     "unit": "ml",
+     "section": "dry_goods",
+     "certain": true
+    },
+    {
+     "line": "4 g Garlic",
+     "name": "Garlic",
+     "amount": 4,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "210 g Onion",
+     "name": "Onion",
+     "amount": 210,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "150 g Celery",
+     "name": "Celery",
+     "amount": 150,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "170 g Tomato paste",
+     "name": "Tomato paste",
+     "amount": 170,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": true
+    },
+    {
+     "line": "120 g Carrot",
+     "name": "Carrot",
+     "amount": 120,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "330 g Cabbage",
+     "name": "Cabbage",
+     "amount": 330,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "450 g Chopped tomatoes",
+     "name": "Chopped tomatoes",
+     "amount": 450,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": true
+    },
+    {
+     "line": "440 g Kidney beans",
+     "name": "Kidney beans",
+     "amount": 440,
+     "unit": "g",
+     "section": "canned_goods",
+     "certain": true
+    },
+    {
+     "line": "220 g Peas",
+     "name": "Peas",
+     "amount": 220,
+     "unit": "g",
+     "section": "frozen",
+     "certain": true
+    },
+    {
+     "line": "150 g Green beans",
+     "name": "Green beans",
+     "amount": 150,
+     "unit": "g",
+     "section": "produce",
+     "certain": true
+    },
+    {
+     "line": "200 g Spaghetti",
+     "name": "Spaghetti",
+     "amount": 200,
+     "unit": "g",
+     "section": "dry_goods",
+     "certain": true
+    }
+   ],
+   "parts": [],
+   "questions": [],
+   "new": {
+    "source": "National Heart, Lung, and Blood Institute",
+    "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/minestrone-soup",
+    "description": "Italian vegetable soup with beans, peas and pasta.",
+    "instructions": [
+     "Cook garlic, onion and celery in the oil for 5 minutes.",
+     "Add everything except the pasta, with 2.6 l water.",
+     "Bring to a boil, cover and simmer for 45 minutes until the vegetables are tender.",
+     "Add the broken spaghetti, simmer briefly and serve warm."
+    ],
+    "nutrition": "per serving: 153 kcal, 4 g fat",
+    "prep_min": 15,
+    "cook_min": 60,
+    "total_min": 75
+   }
+  }
+ ]
+}

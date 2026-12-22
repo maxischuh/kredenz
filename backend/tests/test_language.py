@@ -16,8 +16,8 @@ def test_individual_language_across_devices_and_households(account_db):
     ids = seed(engine)
     app = create_app(settings, clock=lambda: NOW)
     a, b = client(app, 'a'), client(app, 'b')
-    assert a.get('/api/v1/me').json()['ui_language'] == 'de'
-    assert a.patch('/api/v1/me', json={'ui_language':'en'}).json() == {'ui_language':'en'}
+    assert a.get('/api/v1/me').json()['ui_language'] == 'en'
+    assert b.patch('/api/v1/me', json={'ui_language':'de'}).json() == {'ui_language':'de'}
     assert client(app, 'a').get('/api/v1/me').json()['ui_language'] == 'en'
     assert b.get('/api/v1/me').json()['ui_language'] == 'de'
     for value in ['fr', '', None, 1, 'EN']:
@@ -35,6 +35,22 @@ def test_individual_language_across_devices_and_households(account_db):
         db.flush()
 
 
+def test_default_language_is_english_and_applies_to_new_users_only(account_db):
+    settings, engine = account_db
+    seed(engine)
+    app = create_app(settings, clock=lambda: NOW)
+    visitor = TestClient(app, base_url='https://testserver')
+    assert visitor.get('/api/v1/settings').json() == {'default_language':'en'}
+    assert visitor.put('/api/v1/admin/settings', json={'default_language':'de'}).status_code == 403
+    for body in [{'default_language':'fr'}, {}, {'default_language':'de', 'other':1}]:
+        assert visitor.put('/api/v1/admin/settings', json=body, headers=ORIGIN).status_code == 422
+    assert visitor.put('/api/v1/admin/settings', json={'default_language':'de'}, headers=ORIGIN).json() == {'default_language':'de'}
+    assert visitor.get('/api/v1/settings').json() == {'default_language':'de'}
+    assert visitor.post('/api/v1/admin/users', json={'login':'synthetic-later'}, headers=ORIGIN).status_code == 201
+    assert client(app, 'later').get('/api/v1/me').json()['ui_language'] == 'de'
+    assert client(app, 'a').get('/api/v1/me').json()['ui_language'] == 'en'
+
+
 def test_language_migration_backfills_existing_accounts(pg_settings):
     migrate(pg_settings, '0002')
     engine = create_database_engine(pg_settings)
@@ -48,5 +64,7 @@ def test_language_migration_backfills_existing_accounts(pg_settings):
         migrate(pg_settings)
         with engine.connect() as connection:
             assert connection.scalar(text('SELECT ui_language FROM users WHERE id=:id'), {'id':user_id}) == 'de'
+            # An installation that already has users stays German until someone changes it.
+            assert connection.scalar(text('SELECT default_language FROM installation')) == 'de'
     finally:
         engine.dispose()

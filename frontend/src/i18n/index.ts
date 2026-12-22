@@ -10,19 +10,21 @@ export type Parameters = Record<string, string | number>;
 export const locales = { de: 'de-DE', en: 'en-GB' } as const;
 export const catalogs = { de, en: en satisfies Record<TranslationKey, string> };
 const anonymousKey = 'mise.anonymous-language';
+const defaultKey = 'mise.default-language';
 const listeners = new Set<() => void>();
 let generation = 0;
 let saveAccount: ((language: Language) => Promise<void>) | null = null;
-let savedLanguage: Language = 'de';
+let savedLanguage: Language = 'en';
 let state: {
   language: Language; accountId: string | null; pending: boolean;
   unsaved: boolean; failed: boolean; retryLanguage: Language | null;
-} = { language: 'de', accountId: null, pending: false, unsaved: false, failed: false, retryLanguage: null };
+} = { language: 'en', accountId: null, pending: false, unsaved: false, failed: false, retryLanguage: null };
 
 export function isLanguage(value: unknown): value is Language { return value === 'de' || value === 'en'; }
+/** What this browser chose, else the default set in administration as last seen, else English. */
 function anonymousLanguage(): Language {
-  try { const value = localStorage.getItem(anonymousKey); return isLanguage(value) ? value : 'de'; }
-  catch { return 'de'; }
+  try { return [anonymousKey, defaultKey].map(key => localStorage.getItem(key)).find(isLanguage) ?? 'en'; }
+  catch { return 'en'; }
 }
 function update(changes: Partial<typeof state>) {
   state = { ...state, ...changes };
@@ -32,6 +34,11 @@ function update(changes: Partial<typeof state>) {
 export function initializeI18n() {
   update({ language: anonymousLanguage() });
 }
+/** Applies the default from administration. It never replaces a choice made in this browser or by the user. */
+export function setDefaultLanguage(language: Language) {
+  try { localStorage.setItem(defaultKey, language); } catch { /* Storage is optional. */ }
+  if (state.accountId === null) update({ language: anonymousLanguage() });
+}
 export function getLanguage() { return state.language; }
 export function translate(key: string, params: Parameters = {}, language: Language = state.language): string {
   let actual = key;
@@ -39,7 +46,7 @@ export function translate(key: string, params: Parameters = {}, language: Langua
     actual += '_' + new Intl.PluralRules(locales[language],{maximumFractionDigits:4}).select(params.count);
   }
   const dictionary = catalogs[language] as Record<string, string>;
-  const fallback = de as Record<string, string>;
+  const fallback = en as Record<string, string>;
   const lookup = (resource: Record<string, string>) => Object.hasOwn(resource, actual) ? resource[actual] : undefined;
   const template = lookup(dictionary) ?? lookup(fallback) ?? dictionary['errors.unknown'];
   return template.replace(/{{(\w+)}}/g, (_, name: string) => {
@@ -63,7 +70,7 @@ export function useI18n() {
   return { ...snapshot, t };
 }
 
-export function setAccountLanguage(accountId: string | null, language: Language = 'de', save?: (value: Language) => Promise<void>) {
+export function setAccountLanguage(accountId: string | null, language: Language = 'en', save?: (value: Language) => Promise<void>) {
   if (accountId === state.accountId && accountId !== null) {
     saveAccount = save ?? saveAccount;
     if (!state.unsaved && !state.pending) { savedLanguage = language; update({ language }); }

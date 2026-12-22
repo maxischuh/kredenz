@@ -35,7 +35,7 @@
 
 ## Household and interface
 
-- German by default, English per user.
+- English and German. Administration sets the default, and everyone can choose their own language.
 - No passwords: each person has a personal link ([what that means](CONCEPTS.md#access)).
 - Phone-first web app that can be added to the home screen, with a desktop layout and a dark mode.
 

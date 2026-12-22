@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kredenz · Meal planning for your household</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Vote on dishes together, plan the week and shop once. Kredenz is free, open-source meal planning that runs on your own server.">
+<meta name="theme-color" content="#fef2f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#341308" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Kredenz · Meal planning for your household">
+<meta property="og:description" content="Vote on dishes together, plan the week and shop once. Kredenz is free, open-source meal planning that runs on your own server.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://maxischuh.github.io/kredenz/">
+<meta property="og:image" content="https://maxischuh.github.io/kredenz/images/card.png">
+<link rel="canonical" href="https://maxischuh.github.io/kredenz/">
+<link rel="alternate" hreflang="en" href="https://maxischuh.github.io/kredenz/">
+<link rel="alternate" hreflang="de" href="https://maxischuh.github.io/kredenz/de/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap"><nav>
+  <a class="brand" href="./"><img src="mark.svg" width="32" height="34" alt="">KREDENZ</a>
+  <a href="#week">The week</a><a href="#start">Get started</a><a href="https://github.com/maxischuh/kredenz/tree/main/docs">Documentation</a><a href="de/" lang="de" hreflang="de">Deutsch</a>
+</nav></header>
+<main>
+  <div class="hero"><div class="wrap">
+    <div class="word">
+      <h1 aria-label="Kredenz">Kre<i>·</i>denz</h1>
+      <p class="sound"><span lang="de-fonipa">[kʁeˈdɛnts]</span> <small><i lang="de">die</i>, German noun, feminine</small></p>
+      <ol class="senses"><li><b>Sideboard.</b> The piece of furniture where the dishes stand ready before a meal. In English also <i>credenza</i>.</li><li><b>Meal planner</b> for a household: everyone votes on dishes, the winners fill the week, and one shopping list comes out of it.</li></ol>
+      <p class="origin">From Italian credenza, “trust”: food was tasted at the sideboard before it was served.</p>
+      <p class="actions"><a href="#start">Get started</a><a href="https://github.com/maxischuh/kredenz">View on GitHub</a></p>
+    </div>
+    <div class="stage"><div class="phone back"><img src="images/week-en.webp" width="780" height="1688" alt=""></div><div class="phone front"><img src="images/discover-en.webp" width="780" height="1688" alt="A dish to vote on, with time, energy and protein score"></div></div>
+  </div></div>
+  <section id="week" class="wrap">
+    <h2>Deciding takes a few minutes, not every evening</h2><p class="lead">One round of voting settles the week for everyone at the table.</p>
+    <ol class="week">
+      <li><div class="shot"><div class="phone"><img src="images/discover-en.webp" width="780" height="1688" alt="A dish to vote on, with time, energy and protein score" loading="lazy"></div></div><h3>Vote</h3><p>Everyone swipes through the same dishes. Votes stay private until all are in, so nobody is talked into anything. A no always counts.</p></li>
+      <li><div class="shot"><div class="phone"><img src="images/week-en.webp" width="780" height="1688" alt="A planned week of dinners" loading="lazy"></div></div><h3>Fill the week</h3><p>The winners become a draft: dinner tonight, the rest for lunch tomorrow. Move meals, add guests, then confirm.</p></li>
+      <li><div class="shot"><div class="phone"><img src="images/shopping-en.webp" width="780" height="1688" alt="A shared shopping list grouped by aisle" loading="lazy"></div></div><h3>Shop once</h3><p>One list for the whole week, in the order of your store. Tick items off together, even without reception.</p></li>
+    </ol>
+  </section>
+  <section class="wrap library">
+    <h2>Your recipes, not another feed</h2><p class="lead">Bring your collection from the recipe app Mela. Your corrections stay when you import again.</p>
+    <figure><img src="images/desktop-en.webp" width="1920" height="1200" alt="The recipe library on a desktop computer" loading="lazy"></figure>
+  </section>
+  <section class="promises"><div class="wrap">
+    <h2>Made to be trusted</h2>
+    <div class="grid">
+      <div><h3>It runs at your place</h3><p>Recipes, votes and plans stay on your own server. No account, no cloud, no tracking.</p></div>
+      <div><h3>It does not make things up</h3><p>Missing amounts and nutrition values are shown as missing. Estimates are labelled as estimates.</p></div>
+      <div><h3>It fits real households</h3><p>One person or many, guests, half portions, and plans that change on a Wednesday.</p></div>
+      <div><h3>It speaks English and German</h3><p>Set the default in administration. Everyone can pick their own language.</p></div>
+    </div>
+  </div></section>
+  <section id="start" class="wrap start">
+    <div><h2>Set up in a few minutes</h2><p>You need a computer that stays on, such as a small home server, with Docker and Compose.</p><p>Then open <b>http://127.0.0.1:8080</b>, go to Administration and create your household. To reach Kredenz from your phone, follow the <a href="https://github.com/maxischuh/kredenz#start">setup guide</a>.</p><p>This is a beta. Back up your data before every update.</p></div>
+    <div><pre tabindex="0"><code><span># get Kredenz</span>
+git clone https://github.com/maxischuh/kredenz.git
+cd kredenz
+
+<span># create the settings with a random database password</span>
+sed "s/^POSTGRES_PASSWORD=.*/&amp;$(openssl rand -hex 24)/" .env.example &gt; .env
+
+<span># build and start</span>
+docker compose up --build -d</code></pre><p class="warning"><b>There are no passwords.</b> Anyone who can open the address can use every profile. Keep Kredenz in your home network or behind a VPN.</p></div>
+  </section>
+</main>
+<footer><div class="wrap"><ul><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/FEATURES.md">Features</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/CONCEPTS.md">Concepts</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/OPERATIONS.md">Operations</a></li><li><a href="https://github.com/maxischuh/kredenz/releases">Releases</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/LICENSE">AGPL-3.0 license</a></li></ul><details><summary>Photos and recipes</summary><p>The screenshots show real recipes, shortened and in our own words. Carbonara and beef roulade come from Emmi kocht einfach (<a href="https://emmikochteinfach.de/original-spaghetti-carbonara-rezept/">carbonara</a>, <a href="https://emmikochteinfach.de/klassische-rinderroulade/">roulade</a>), the soups from the <a href="https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes">National Heart, Lung, and Blood Institute</a>. The photos are not from these pages. They show the same kind of dish, are cropped and keep their own licenses:</p><ul class="credits" lang="en"><li><a href="https://commons.wikimedia.org/wiki/File:La_Molisana_Spaghetti_Chitarra_Carbonara.jpg">La Molisana Spaghetti Chitarra Carbonara</a>, Paola Sucato, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:S%C3%A4chsische_Rinderroulade.JPG">Sächsische Rinderroulade</a>, Brücke-Osteuropa, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Red_lentil_%26_preserved_lemon_soup.jpg">Red lentil &amp; preserved lemon soup</a>, jules, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Homemade_minestrone.jpg">Homemade minestrone</a>, Julie Anne Workman, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Crema_de_calabaza.JPG">Crema de calabaza</a>, Laia Gil, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></li></ul></details><p>This page loads nothing from other servers and sets no cookies.</p></div></footer>
+</body>
+</html>

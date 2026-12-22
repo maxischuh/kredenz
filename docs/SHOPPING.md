@@ -6,7 +6,7 @@
 2. Deduct eligible prepared batches. Expand residual production to ingredients and retain recipe provenance.
 3. Group by canonical ingredient, state and compatible unit. Normalize kg to g and litres to ml. Require confirmed conversions between count, volume and mass. Show unresolved quantities separately.
 4. Reserve valid stock by earliest usable expiry per consumption day. Remaining need = max(0, demand − assigned stock). Avoid duplicate component deductions.
-5. Round up package counts for suitable sizes. Show net need, purchase amount, leftovers and recipes. Buy exact amounts for loose goods.
+5. Round up package counts for suitable sizes. Show net need, purchase amount, leftovers and recipes. Buy exact amounts for loose goods. Amounts are calculated and stored exactly; the display shortens fractions with three or more decimals.
 6. Keep manual items and track purchased quantities on replanning. Reopen only an unmet increase.
 
 ## Route

@@ -1,4 +1,5 @@
-FROM node:26-alpine AS build
+# The built files are the same everywhere, so other platforms need no emulated build.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci

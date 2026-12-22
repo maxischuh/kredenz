@@ -72,5 +72,10 @@ class LanguageInput(BaseModel):
     ui_language: Literal['de', 'en']
 
 
+class InstallationSettings(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    default_language: Literal['de', 'en']
+
+
 class LanguageResult(BaseModel):
     ui_language: Literal['de', 'en']

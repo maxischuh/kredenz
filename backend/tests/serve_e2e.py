@@ -21,6 +21,7 @@ from app.main import create_app
 from io import BytesIO
 from app.modules.imports.service import import_file
 from app.modules.nutrition.models import FoodDataset,FoodEntry
+from app.modules.accounts.models import Installation
 from app.modules.accounts.service import create_user, create_household, add_member
 
 
@@ -51,6 +52,8 @@ def main():
             engine = create_database_engine(settings)
             try:
                 with Session(engine) as db, db.begin():
+                    # Most browser flows cover the German catalog first and then switch to English.
+                    db.get_one(Installation, 1).default_language = 'de'
                     dataset=FoodDataset(source='bls',version='synthetic-only',release='synthetic-test',digest='a'*64,components_digest='b'*64,active=True,
                         attribution='Synthetic browser dataset; these are not real BLS values.',license_url='https://creativecommons.org/licenses/by/4.0/',source_url='https://example.invalid/synthetic',modifications='Synthetic fixtures',updated_at=utc_now())
                     db.add(dataset);db.flush()

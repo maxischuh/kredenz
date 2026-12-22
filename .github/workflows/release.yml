@@ -1,0 +1,121 @@
+# A tag such as v0.1.0-beta.1 is verified, published to Docker Hub and released on GitHub.
+# Docker Hub needs the repository variable DOCKERHUB_USERNAME and the secret DOCKERHUB_TOKEN. Without the
+# variable the images are only built. Run the workflow again on the tag to publish them later.
+# Run on a branch it is a rehearsal: images are built, nothing is published.
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+env:
+  IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Compare the tag with the version in the code
+        id: version
+        run: |
+          version=$(jq -r .version frontend/package.json)
+          test "$version" = "$(jq -r .info.version backend/openapi.json)"
+          grep -qxF "## $version" CHANGELOG.md
+          if [ "$IS_TAG" = true ]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: version
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/ci.yml
+  images:
+    needs: [version, verify]
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.verify.result == 'success' || needs.verify.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - {name: kredenz-api, context: backend}
+          - {name: kredenz-web, context: frontend}
+    env:
+      NAMESPACE: ${{ vars.DOCKERHUB_USERNAME }}
+      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') && vars.DOCKERHUB_USERNAME != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: meta
+        with:
+          images: ${{ env.NAMESPACE || 'local' }}/${{ matrix.name }}
+          # "latest" follows stable versions only; "beta" follows prereleases.
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=beta,enable=${{ contains(needs.version.outputs.version, '-') }}
+          labels: |
+            org.opencontainers.image.title=${{ matrix.name }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: env.PUBLISH == 'true'
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+  release:
+    needs: [version, images]
+    if: ${{ !cancelled() && needs.images.result == 'success' && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NAMESPACE: ${{ vars.DOCKERHUB_USERNAME }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Write the release notes and the ready-to-use Compose file
+        run: |
+          awk -v heading="## $VERSION" '/^## /{show=($0==heading); next} show' CHANGELOG.md > notes.md
+          if [ -n "$NAMESPACE" ]; then
+            sed "s|KREDENZ_NAMESPACE|$NAMESPACE|; s|KREDENZ_VERSION|$VERSION|" .github/docker-compose.images.yml > images.yml
+            mkdir assets
+            # Without fixed names, a restore rehearsal in another project gets its own volumes.
+            docker compose --project-directory . -f docker-compose.yml -f images.yml config --no-interpolate --no-path-resolution | grep -v '^    name: mise_' > assets/docker-compose.yml
+            cp .env.example assets/env.example
+            cat >> notes.md <<NOTES
+
+          ## Start with the published images
+
+          Download \`docker-compose.yml\` and \`env.example\` below into an empty folder, rename \`env.example\` to \`.env\`, set \`POSTGRES_PASSWORD\` and run \`docker compose up -d\`.
+
+          Images for x86-64 and ARM64: [kredenz-api](https://hub.docker.com/r/$NAMESPACE/kredenz-api) and [kredenz-web](https://hub.docker.com/r/$NAMESPACE/kredenz-web).
+          NOTES
+          fi
+      - name: Create or update the GitHub release
+        run: |
+          case "$VERSION" in *-*) kind=--prerelease;; *) kind=--latest;; esac
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Kredenz $VERSION" --notes-file notes.md "$kind"
+          fi
+          if [ -d assets ]; then gh release upload "$GITHUB_REF_NAME" assets/* --clobber; fi

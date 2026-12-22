@@ -127,3 +127,5 @@ Migration 0022 adds ingredient_perishability: one reviewed row per household ing
 ## Recipe facts and weekly needs
 
 Migration 0025 adds recipe_facts, one row per recipe with dish_types, treat, origin (agent or user), good_leftover, cuisine, active_min, parts, questions, servings_estimated, the corrected title and the digest of the last agent entry. No row means the type is only suggested from the title; suggestions are never stored. It adds week_needs, one row per household whose null portions mean "number of active members", and recipe_ingredients.mapping_origin, which is `agent` until a person changes the line. Existing rows are not rewritten.
+
+Migration 0026 adds installation, a table with exactly one row (id 1) for settings that apply to everyone: default_language, de or en. It starts as `en`, or as `de` when the database already has users, so an update changes nothing for them. The default of users.ui_language becomes `en`; stored preferences are not rewritten.
