@@ -4,8 +4,8 @@ These procedures were exercised with synthetic data in an isolated Docker Compos
 
 ## Install on a Docker host
 
-1. Copy the repository to the host and create `.env` from `.env.example`. Set a long random `POSTGRES_PASSWORD`, a free `WEB_PORT`, and `KREDENZ_ALLOWED_ORIGINS` to the exact addresses users type, for example `["http://192.168.1.10:8080"]`. Keep `KREDENZ_COOKIE_SECURE=false` for plain HTTP. `.env` is ignored by Git; never commit it.
-2. `docker compose up --build -d`. The database healthcheck gates the one-shot `migrate` service, which gates the API; the web container waits for a healthy API.
+1. Download `docker-compose.yml` and `.env` as in the [README](../README.md#start), or copy the repository to the host and create `.env` from `.env.example`. Set a long random `POSTGRES_PASSWORD`, a free `WEB_PORT`, and `KREDENZ_ALLOWED_ORIGINS` to the exact addresses users type, for example `["http://192.168.1.10:8080"]`. Keep `KREDENZ_COOKIE_SECURE=false` for plain HTTP. `.env` is ignored by Git; never commit it.
+2. `docker compose up -d` for the published images, `docker compose up --build -d` from source. The database healthcheck gates the one-shot `migrate` service, which gates the API; the web container waits for a healthy API.
 3. Check `docker compose ps -a`, `curl --fail http://127.0.0.1:${WEB_PORT}/api/v1/health/live` and `/health/ready`.
 4. Create the first household and its users on the administration page ([README](../README.md#set-up-once)).
 5. Open `http://<server-address>:<WEB_PORT>` from the home network. Only the web container is published; do not publish the API (8000) or PostgreSQL (5432). **Kredenz has no passwords: whoever reaches this address can open every user and administration.** Allow the port only from the home network or VPN in the server firewall, and never forward it in the router.
@@ -40,7 +40,7 @@ docker run --rm --entrypoint tar -v mise_media:/data:ro -v "$PWD/../kredenz-back
 docker compose start api web
 ```
 
-(The Compose project is named `mise`, so the volume is `mise_media` and the built API image `mise-api`; check with `docker volume ls` and `docker images`. Any local image with `tar` works.) Keep at least one backup from before every update. `pg_dump` is consistent while running; stopping `api` only protects files that an import is writing.
+(The Compose project is named `mise`, so the volume is `mise_media` and an API image built from source is `mise-api`. With the published images, write `maxischuh/kredenz-api:<version>` instead of `mise-api` here and below. Check with `docker volume ls` and `docker images`. Any local image with `tar` works.) Keep at least one backup from before every update. `pg_dump` is consistent while running; stopping `api` only protects files that an import is writing.
 
 ## Restore into a clean installation
 
@@ -59,8 +59,8 @@ Verified result: the restored stack reports migration head, opens the original u
 ## Update
 
 1. Back up (above).
-2. `git pull` (or copy the new release) and review [DATABASE.md](DATABASE.md) for new migrations.
-3. `docker compose up --build -d`. The `migrate` service applies Alembic migrations once before the new API starts; a failed migration keeps the API from starting.
+2. Get the new release and review [DATABASE.md](DATABASE.md) for new migrations. With the published images, replace `docker-compose.yml` with the one from the new release and keep your `.env`. From source, use `git pull`.
+3. `docker compose up -d`, from source `docker compose up --build -d`. The `migrate` service applies Alembic migrations once before the new API starts; a failed migration keeps the API from starting.
 4. Run the health checks and open a personal link.
 
 Settings keep their `MISE_` aliases and the Compose project, volumes and database keep the name `mise`, so older installations keep their data.
@@ -74,7 +74,7 @@ Open your personal link in Safari, then choose Share and Add to Home Screen. The
 Most migrations are additive, but 0023 removes the former password columns, downgrades can delete data (0024 drops avatars) and data written by newer code may not fit an older schema. Prefer restoring the pre-update backup:
 
 1. `docker compose down` (without `-v`).
-2. Check out the previous release.
+2. Put back the `docker-compose.yml` of the previous release, or check it out from source.
 3. Restore the pre-update backup into new volumes as above, point `docker compose` at them (new project name with `-p`), and start the stack.
 4. Keep the failed stack's volumes until the rollback is confirmed.
 
@@ -85,7 +85,7 @@ For a schema-only step back when no new-version data exists: `docker compose run
 | Symptom | Check |
 | --- | --- |
 | `required variable POSTGRES_PASSWORD is missing` | `.env` absent or empty; Compose refuses to start without it (intended). |
-| `service "migrate" didn't complete successfully` | `docker compose logs migrate`. Migrations have no statement timeout; Fix the cause and run `docker compose up --build -d` again. |
+| `service "migrate" didn't complete successfully` | `docker compose logs migrate`. Migrations have no statement timeout; Fix the cause and start again as in the update steps. |
 | Ready returns 503, live returns 200 | Database unreachable; `docker compose ps db`, `docker compose logs db`. Recovers by itself when the database returns. |
 | Choosing a user or any change returns 403 | `KREDENZ_ALLOWED_ORIGINS` must equal the browser origin exactly (scheme, host, port); apply with `docker compose up -d api`. |
 | "The browser did not save the choice" | `KREDENZ_COOKIE_SECURE=true` requires HTTPS; set `false` for plain HTTP on the home network. |

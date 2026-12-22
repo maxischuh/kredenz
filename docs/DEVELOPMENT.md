@@ -163,7 +163,7 @@ Optional CP-SAT scheduling: the portable reference scheduler remains the default
 
 Versions follow [Semantic Versioning](https://semver.org); a beta is written `0.1.0-beta.1`.
 
-1. Set the new version in `frontend/package.json` (`npm version --no-git-tag-version`), `backend/app/main.py` and `backend/pyproject.toml` (Python writes it `0.1.0b1`). Regenerate `backend/openapi.json` and both lock files.
+1. Set the new version in `frontend/package.json` (`npm version --no-git-tag-version`), `backend/app/main.py` and `backend/pyproject.toml` (Python writes it `0.1.0b1`). Regenerate `backend/openapi.json` and both lock files. Point the download address in `README.md` and both website pages at the new version; the workflow checks this.
 2. Add a section to [CHANGELOG.md](../CHANGELOG.md) whose heading is exactly the version.
 3. Commit to `main`, then tag that commit `v<version>` and push the tag.
 

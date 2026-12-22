@@ -18,14 +18,25 @@ Kredenz runs on your own server and works with the recipes you already have in [
 
 You need Docker with Compose.
 
-1. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD`. To reach Kredenz from other devices, add the address you will type to `KREDENZ_ALLOWED_ORIGINS`, for example `["http://192.168.1.10:8080"]`.
-2. Run:
+1. Download the two files of the release into a new folder. This also creates a random database password:
 
    ```sh
-   docker compose up --build -d
+   mkdir kredenz && cd kredenz
+   release=https://github.com/maxischuh/kredenz/releases/download/v0.1.0-beta.1
+   curl -fLO $release/docker-compose.yml
+   curl -fL $release/env.example | sed "s/^POSTGRES_PASSWORD=.*/&$(openssl rand -hex 24)/" > .env
    ```
 
-3. Open `http://<server-address>:8080`.
+2. To reach Kredenz from other devices, open `.env` and set `KREDENZ_ALLOWED_ORIGINS` to the address you will type, for example `["http://192.168.1.10:8080"]`.
+3. Start it. Docker downloads the images [kredenz-api](https://hub.docker.com/r/maxischuh/kredenz-api) and [kredenz-web](https://hub.docker.com/r/maxischuh/kredenz-web), for x86-64 and ARM64:
+
+   ```sh
+   docker compose up -d
+   ```
+
+4. Open `http://<server-address>:8080`.
+
+To build Kredenz from source instead, see [development](docs/DEVELOPMENT.md#compose-startup).
 
 ## Set up once
 

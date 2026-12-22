@@ -59,14 +59,16 @@
   <section id="start" class="wrap start">
     <div><h2>In wenigen Minuten eingerichtet</h2><p>Du brauchst einen Rechner, der an bleibt, etwa einen kleinen Heimserver, mit Docker und Compose.</p><p>Öffne dann <b>http://127.0.0.1:8080</b>, gehe zu „Administration“, stelle dort Deutsch ein und lege deinen Haushalt an. Wie du Kredenz vom Handy erreichst, steht in der <a href="https://github.com/maxischuh/kredenz#start">Anleitung (englisch)</a>.</p><p>Dies ist eine Beta. Sichere deine Daten vor jedem Update.</p></div>
     <div><pre tabindex="0"><code><span># Kredenz holen</span>
-git clone https://github.com/maxischuh/kredenz.git
-cd kredenz
+mkdir kredenz &amp;&amp; cd kredenz
+release=https://github.com/maxischuh/kredenz/releases/download/v0.1.0-beta.1
+curl -fLO $release/docker-compose.yml
 
 <span># Einstellungen mit zufälligem Datenbankpasswort anlegen</span>
-sed "s/^POSTGRES_PASSWORD=.*/&amp;$(openssl rand -hex 24)/" .env.example &gt; .env
+curl -fL $release/env.example |
+  sed "s/^POSTGRES_PASSWORD=.*/&amp;$(openssl rand -hex 24)/" &gt; .env
 
-<span># bauen und starten</span>
-docker compose up --build -d</code></pre><p class="warning"><b>Es gibt keine Passwörter.</b> Wer die Adresse öffnen kann, kann jedes Profil benutzen. Lass Kredenz nur im Heimnetz oder hinter einem VPN laufen.</p></div>
+<span># Images laden und starten</span>
+docker compose up -d</code></pre><p class="warning"><b>Es gibt keine Passwörter.</b> Wer die Adresse öffnen kann, kann jedes Profil benutzen. Lass Kredenz nur im Heimnetz oder hinter einem VPN laufen.</p></div>
   </section>
 </main>
 <footer><div class="wrap"><ul><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/FEATURES.md">Funktionen</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/CONCEPTS.md">Konzepte</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/OPERATIONS.md">Betrieb</a></li><li><a href="https://github.com/maxischuh/kredenz/releases">Versionen</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/LICENSE">AGPL-3.0-Lizenz</a></li></ul><details><summary>Fotos und Rezepte</summary><p>Die Bilder zeigen echte Rezepte, gekürzt und in eigenen Worten. Carbonara und Rinderroulade stammen von Emmi kocht einfach (<a href="https://emmikochteinfach.de/original-spaghetti-carbonara-rezept/">Carbonara</a>, <a href="https://emmikochteinfach.de/klassische-rinderroulade/">Roulade</a>), die Suppen vom <a href="https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes">National Heart, Lung, and Blood Institute</a>. Die Fotos kommen nicht von diesen Seiten. Sie zeigen dieselbe Art von Gericht, sind zugeschnitten und haben eigene Lizenzen:</p><ul class="credits" lang="en"><li><a href="https://commons.wikimedia.org/wiki/File:La_Molisana_Spaghetti_Chitarra_Carbonara.jpg">La Molisana Spaghetti Chitarra Carbonara</a>, Paola Sucato, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:S%C3%A4chsische_Rinderroulade.JPG">Sächsische Rinderroulade</a>, Brücke-Osteuropa, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Red_lentil_%26_preserved_lemon_soup.jpg">Red lentil &amp; preserved lemon soup</a>, jules, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Homemade_minestrone.jpg">Homemade minestrone</a>, Julie Anne Workman, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Crema_de_calabaza.JPG">Crema de calabaza</a>, Laia Gil, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></li></ul></details><p>Diese Seite lädt nichts von anderen Servern und setzt keine Cookies.</p></div></footer>

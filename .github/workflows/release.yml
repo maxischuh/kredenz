@@ -28,6 +28,7 @@ jobs:
           version=$(jq -r .version frontend/package.json)
           test "$version" = "$(jq -r .info.version backend/openapi.json)"
           grep -qxF "## $version" CHANGELOG.md
+          for page in README.md site/index.html site/de/index.html; do grep -qF "/releases/download/v$version" "$page"; done
           if [ "$IS_TAG" = true ]; then test "$GITHUB_REF_NAME" = "v$version"; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
   verify:
