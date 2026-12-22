@@ -1,0 +1,113 @@
+{
+  "matching": [
+    {
+      "voters": [],
+      "votes": {},
+      "status": "manual",
+      "score": null
+    },
+    {
+      "voters": [
+        "a"
+      ],
+      "votes": {
+        "a": "yes"
+      },
+      "status": "matched",
+      "score": 80
+    },
+    {
+      "voters": [
+        "a",
+        "b"
+      ],
+      "votes": {
+        "a": "yes",
+        "b": "favorite"
+      },
+      "status": "matched",
+      "score": 90
+    },
+    {
+      "voters": [
+        "a",
+        "b"
+      ],
+      "votes": {
+        "a": "maybe",
+        "b": "yes"
+      },
+      "status": "matched",
+      "score": 60
+    },
+    {
+      "voters": [
+        "a",
+        "b"
+      ],
+      "votes": {
+        "a": "no"
+      },
+      "status": "rejected",
+      "score": null
+    },
+    {
+      "voters": [
+        "a",
+        "b",
+        "c"
+      ],
+      "votes": {
+        "a": "yes",
+        "b": "yes"
+      },
+      "status": "pending",
+      "score": null
+    },
+    {
+      "voters": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "votes": {
+        "a": "yes",
+        "b": "yes",
+        "c": "favorite",
+        "d": "yes",
+        "e": "yes"
+      },
+      "status": "matched",
+      "score": 84
+    },
+    {
+      "voters": [
+        "a"
+      ],
+      "votes": {
+        "a": "favorite",
+        "b": "no"
+      },
+      "status": "matched",
+      "score": 100
+    }
+  ],
+  "nutrition": [
+    {
+      "kcal": 580,
+      "protein_g": 42,
+      "fibre_g": 14,
+      "protein_score": "0.72",
+      "fibre_score": "2.41"
+    },
+    {
+      "kcal": 0,
+      "protein_g": 0,
+      "fibre_g": 0,
+      "protein_score": null,
+      "fibre_score": null
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+# Development and technical details
+
+How Kredenz is built, run locally and verified. For installing and using it see the [README](../README.md).
+
+## Stack
+
+Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16, and React with TypeScript and Vite, served by Nginx. See [architecture](ARCHITECTURE.md). Engineering rules are in [CONTRIBUTING](../CONTRIBUTING.md).
+
+## Compose startup
+
+Requirements: Docker Engine and Docker Compose. Copy `.env.example` to `.env` and set your own random POSTGRES_PASSWORD. The template has no working credentials.
+
+```sh
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps -a
+curl --fail http://127.0.0.1:8080/api/v1/health/live
+curl --fail http://127.0.0.1:8080/api/v1/health/ready
+```
+
+Web is published on port 8080 of every network interface; WEB_PORT changes the port and WEB_BIND=127.0.0.1 limits it to the host. Nginx serves the production build and proxies /api to the private API on port 8000. PostgreSQL is private at db:5432. The database healthcheck gates migrations, which gate the API. Startup does not create demo users or households. `docker compose down` stops services without deleting the database volume. Never automatically delete volumes. Build contexts use positive lists and exclude local secrets, data, exports, photos and environments.
+
+See [operations](OPERATIONS.md) for install, optional HTTPS, backup, restore, update and rollback. Allow the port only from the home network or VPN. Do not expose API or database ports.
+
+## First-user setup
+
+Kredenz has no passwords. Open it, follow "Verwaltung" / "Administration", create a household and then its users. Each user gets a personal link such as `https://kredenz.example.net/?user=alex`; opening it goes straight to that person's view. Without a link the browser continues as the last user, or asks who you are.
+
+**Anyone who can reach the address can open every user and the administration page.** Keep Kredenz on the home network or behind a VPN. See [access](CONCEPTS.md#access).
+
+Set KREDENZ_COOKIE_SECURE=false for plain HTTP (home network or local development), true for HTTPS; without the variable it is true. KREDENZ_ALLOWED_ORIGINS is an exact JSON origin list, such as `["http://127.0.0.1:8080"]`; adjust it for a different port or the deployment HTTPS origin. Apply Compose configuration changes with `docker compose up -d api`. The [API contract](API.md) documents sessions and CSRF.
+
+## Local development
+
+Use Python 3.12, uv, Node 26 LTS and npm. Dependencies are locked in backend/uv.lock and frontend/package-lock.json.
+
+```sh
+cd backend
+uv sync --frozen
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+API processes read POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER and POSTGRES_PASSWORD separately. Defaults are localhost:5432, database/user mise and an empty password. Compose reads .env; local processes need their own environment. Run `uv run alembic upgrade head` only against an explicitly chosen development database. For Vite HTTP use `KREDENZ_ALLOWED_ORIGINS='["http://127.0.0.1:5173"]' KREDENZ_COOKIE_SECURE=false`.
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Vite binds to 127.0.0.1:5173 and proxies to the API on 8000. Without a local DB, liveness stays 200 and readiness is 503. With a DB, readiness executes SELECT 1 using two-second connection and statement timeouts. The client refreshes status every five seconds.
+
+## Private Mela storage and import API
+
+Compose persists originals, sanitized images and thumbnails in its API-only media volume at /data. Local API processes default to the repository data/ directory; KREDENZ_DATA_DIR overrides the local path. Keep it outside the web root and Git. The database and media must be backed up together. Never remove the media volume during updates.
+
+POST /api/v1/households/{household_id}/imports accepts one multipart file field with a .melarecipe or .melarecipes collection. It requires the existing session cookie, exact Origin and X-CSRF-Token. The report distinguishes created, updated, unchanged, failed and warnings by entry number. Global archive failures create no import rows. Raw originals are protected and source fields remain in their original language.
+
+Limits in .env.example are configurable bytes/counts. Defaults are 500 MiB upload, 500 MiB expansion, 2,000 entries, 20 MiB per entry, 20 megapixels per image and 1 MiB for ordinary JSON requests. Nginx streams API bodies to these application limits rather than accepting its default one-megabyte file cap. Upload/import proxy timeouts are 10 minutes; introduce a job worker before increasing long-running workloads significantly. Corrupt or unsupported images retain the recipe and original with a warning. Raster display copies support JPEG, PNG, WebP and GIF, contain no original metadata and never invoke external interpreters. Unknown yields/times remain flagged for review.
+
+## Mobile library
+
+Open your personal link; the library is the first view. Language, household and user are under settings (⚙). Expand “Rezepte importieren” / “Import recipes”, choose a file and start the import. The progress display separates upload from processing; the report lists per-entry outcomes. Tap a recipe for original instructions, authorized photos and serving corrections. German input accepts a comma; English input accepts a point. Switching languages preserves the exact numerical draft. Reimporting preserves saved corrections; conflicting new source yields require review.
+
+Library/detail hash links support reload and browser back/forward. Their household IDs confer no authority: the server checks every request. Missing photos use a neutral placeholder; missing or ambiguous nutrients receive no invented score. The ⚙ control opens settings. The system-status disclosure opens live diagnostics.
+
+“Rezepte sortieren” / “Sort recipes” lists every recipe with its type, unreviewed ones first. To prepare a whole collection or a cookbook with an agent such as Claude Code, use the [`kredenz-recipes` skill](../.claude/skills/kredenz-recipes/SKILL.md) and upload the resulting JSON file in the same import form. Kredenz itself never calls an AI service.
+
+## Weekly voting
+
+Open Entdecken / Discover, choose a Monday and participants, adjust the suggested recipes if you like, and start a round. “Unsere normale Woche” / “Our normal week” sets how many portions and dishes you need. After the last vote, “Woche füllen” / “Fill the week” creates a draft plan from your matches. Each person votes independently with swipe gestures or the four labeled buttons. You can undo the last vote or reconsider a saved choice while the round is open. Refresh to see group progress; only your own individual choices are returned. Aggregate matches and ranking appear when all required votes are in. Any household member can close a complete round to preserve its immutable history. New weekly rounds start without copied votes. There is one round per household and week.
+
+## Weekly planning
+
+Open Woche / Week and create a Monday-based draft. Optionally select the matching vote for that week; manual selection is visibly identified. Add meals, select the people eating, enter their portions and add accountless guests. Choose an existing cooking batch to link dinner and packed lunches, including a previous Sunday's batch. Source recipes remain pinned; manual meals explicitly show unavailable ingredient/nutrition/preparation data.
+
+The plan shows consumption totals and proposed production separately. Confirm only after resolving blocking conflicts. Editing or locking a confirmed meal creates a new draft and keeps the accepted plan until replacement confirmation. Historic production figures are labeled as recorded at confirmation; a shared batch can have a different live total after another week adds demand. Cooking-resource and food-safety approval is a separate later step and is not claimed by manual week confirmation.
+
+## Local nutrition data and corrections
+
+The app needs no external AI or runtime food service. Download the BLS 4.0/2025-DE package from the [official source](https://blsdb.de/download), keep its workbooks outside Git and read the supplied license. Copy the data and component workbooks into the API container's temporary directory, then run local administration:
+
+```sh
+docker compose cp /local/path/BLS_4_0_Daten_2025_DE.xlsx api:/tmp/bls-data.xlsx
+docker compose cp /local/path/BLS_4_0_Components_DE_EN.xlsx api:/tmp/bls-components.xlsx
+docker compose exec api /app/.venv/bin/python -m app.cli import-bls --data /tmp/bls-data.xlsx --components /tmp/bls-components.xlsx --version 4.0
+```
+
+The local equivalent is `uv run python -m app.cli import-bls …` in backend with explicit development DB settings. Identical retries report unchanged. New datasets activate the current catalog without overwriting referenced profile history. The reader validates version, exact component/unit mappings and safe bounded XML. Original qualifiers remain unknown, never zero. Attribution: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS), Version 4.0, Deutsche Nährstoffdatenbank, CC BY 4.0. Selected metric/provenance modifications are documented in the UI and NUTRITION.md.
+
+In recipe details open the nutrition review. Select local foods, a confirmed household ingredient or a product label/custom profile. Review food state and edible mass; enter purchase quantity separately when needed. Changes require explicit reconfirmation. Coverage is per nutrient; a missing fibre value does not remove a valid protein density. Conflicting Mela/calculated values require source selection. Source text stays unchanged, and reimports preserve local corrections with review for changed fields.
+
+The weekly plan's personal nutrition disclosure reports planned intake only. Empty days and missing values stay visible. Optional daily targets belong to the caller and have no defaults. Density tags/thresholds are configurable per household. Historical serving-basis changes are flagged, not silently rescaled. See [nutrition](NUTRITION.md), [API](API.md) and [concepts](CONCEPTS.md).
+
+## Verification
+
+```sh
+cd backend
+uv run pytest -q
+# Enable actual PostgreSQL tests using local PostgreSQL 16 binaries:
+KREDENZ_TEST_POSTGRES_BIN=/absolute/path/to/postgresql16/bin uv run pytest -q
+```
+
+Integration tests create fresh temporary clusters and databases; they never reset existing data. Without explicit PostgreSQL binaries those tests are skipped.
+
+```sh
+cd frontend
+npm ci
+npm run typecheck
+npm test -- --run
+npm run build
+npx playwright install chromium
+npx playwright test
+# Include account workflows using a disposable PostgreSQL cluster:
+KREDENZ_TEST_POSTGRES_BIN=/absolute/path/to/postgresql16/bin npx playwright test
+```
+
+Status browser tests use API 8000 with an intentionally unavailable database and Vite 4173. Account tests use separate API 8001 and Vite 4174 with independent caches and synthetic users. Ports must be free. Test servers stop their temporary clusters afterward. Without KREDENZ_TEST_POSTGRES_BIN only the status browser project runs. At root also run `docker compose config --quiet` with a synthetic password and `git diff --check`.
+
+For isolated container acceptance from a clean checkout:
+
+```sh
+export POSTGRES_PASSWORD='synthetic-compose-acceptance-only'
+export WEB_PORT=18080
+docker compose -p kredenz-check config --quiet
+docker compose -p kredenz-check up --build -d
+curl -i http://127.0.0.1:18080/api/v1/health/live
+curl -i http://127.0.0.1:18080/api/v1/health/ready
+docker compose -p kredenz-check stop db
+# Expect live 200 and ready 503, including the client status after refresh.
+curl -i http://127.0.0.1:18080/api/v1/health/live
+curl -i http://127.0.0.1:18080/api/v1/health/ready
+docker compose -p kredenz-check start db
+# Wait for database readiness, then expect ready 200 again.
+curl -i http://127.0.0.1:18080/api/v1/health/ready
+docker compose -p kredenz-check down
+```
+
+## API types
+
+After changing the API, export OpenAPI in backend and regenerate client types:
+
+```sh
+uv run python -c 'import json; from pathlib import Path; from app.main import app; Path("openapi.json").write_text(json.dumps(app.openapi(), indent=2) + "\n")'
+cd ../frontend
+npm run api:types
+```
+
+## Specifications
+
+[Purpose](PRODUCT.md) · [Features](FEATURES.md) · [Concepts](CONCEPTS.md) · [Design](DESIGN.md) · [Localization](I18N.md) · [Voting](MATCHING.md) · [Planning](OPTIMIZATION.md) · [Preparation](MEAL_PREP.md) · [Shopping](SHOPPING.md) · [Mela](MELA_IMPORT.md) · [Nutrition](NUTRITION.md) · [Architecture](ARCHITECTURE.md) · [Database](DATABASE.md) · [API](API.md)
+
+## Offline behaviour and optional solver
+
+The production service worker caches only the public shell and bundled de/en resources. After an online session has saved a shopping list, it can reopen offline; private snapshots and queued checked changes remain scoped to that user and household in IndexedDB. Setup/recalculation needs a connection. Pending changes are shown before logout; explicitly discarding them clears local private stores, including offline. An offline logout prevents account restoration and revokes the remaining server session on reconnect. On shared devices, sign out before another person uses the browser. Review conflicts rather than replacing newer changes automatically.
+
+If a macOS Vite development process blocks in native FSEvents, start it with KREDENZ_VITE_POLLING=1. Browser test servers already use this polling fallback; production builds have no development file watcher. Browser tests also start a built preview on port 4175 to verify cold offline reload and public-only caching in both languages.
+
+
+Optional CP-SAT scheduling: the portable reference scheduler remains the default. For local comparison use `uv sync --project backend --extra solver`, then `uv run --project backend --extra solver pytest -q backend/tests/test_planner_cp_sat.py`. For a container image set `KREDENZ_INSTALL_SOLVER=true` before building Compose; leave it false on unsupported architectures or when the extra dependency is unwanted. Explicit plan timing can select `solver: "cp_sat"` and a 1–60 second limit. The result reports solver status/limit, including incomplete search. Both schedulers still require the independent food-safety release checks; equipment feasibility alone grants no approval.

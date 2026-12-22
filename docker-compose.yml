@@ -1,0 +1,72 @@
+# Project, volume and database names stay "mise": existing installations keep their data under them.
+name: mise
+x-database-environment: &database-environment
+  POSTGRES_HOST: db
+  POSTGRES_PORT: 5432
+  POSTGRES_DB: mise
+  POSTGRES_USER: mise
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mise
+      POSTGRES_USER: mise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mise -d mise"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  migrate:
+    build:
+      context: ./backend
+      args:
+        INSTALL_SOLVER: ${KREDENZ_INSTALL_SOLVER:-${MISE_INSTALL_SOLVER:-false}}
+    environment: *database-environment
+    command: ["/app/.venv/bin/alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    restart: unless-stopped
+    build:
+      context: ./backend
+      args:
+        INSTALL_SOLVER: ${KREDENZ_INSTALL_SOLVER:-${MISE_INSTALL_SOLVER:-false}}
+    environment:
+      <<: *database-environment
+      KREDENZ_ALLOWED_ORIGINS: '${KREDENZ_ALLOWED_ORIGINS:-${MISE_ALLOWED_ORIGINS:-["http://127.0.0.1:8080"]}}'
+      KREDENZ_COOKIE_SECURE: ${KREDENZ_COOKIE_SECURE:-${MISE_COOKIE_SECURE:-true}}
+      KREDENZ_SESSION_HOURS: ${KREDENZ_SESSION_HOURS:-${MISE_SESSION_HOURS:-8760}}
+      KREDENZ_DATA_DIR: /data
+      KREDENZ_MAX_UPLOAD_BYTES: ${KREDENZ_MAX_UPLOAD_BYTES:-${MISE_MAX_UPLOAD_BYTES:-524288000}}
+      KREDENZ_MAX_EXPANDED_BYTES: ${KREDENZ_MAX_EXPANDED_BYTES:-${MISE_MAX_EXPANDED_BYTES:-524288000}}
+      KREDENZ_MAX_IMPORT_ENTRIES: ${KREDENZ_MAX_IMPORT_ENTRIES:-${MISE_MAX_IMPORT_ENTRIES:-2000}}
+      KREDENZ_MAX_ENTRY_BYTES: ${KREDENZ_MAX_ENTRY_BYTES:-${MISE_MAX_ENTRY_BYTES:-20971520}}
+      KREDENZ_MAX_IMAGE_PIXELS: ${KREDENZ_MAX_IMAGE_PIXELS:-${MISE_MAX_IMAGE_PIXELS:-20000000}}
+      KREDENZ_MAX_JSON_BYTES: ${KREDENZ_MAX_JSON_BYTES:-${MISE_MAX_JSON_BYTES:-1048576}}
+    volumes:
+      - media:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  web:
+    restart: unless-stopped
+    build: ./frontend
+    ports:
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  pgdata: {}
+  media: {}

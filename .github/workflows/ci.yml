@@ -1,0 +1,53 @@
+name: Verification
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KREDENZ_TEST_POSTGRES_BIN: /usr/lib/postgresql/16/bin
+      POSTGRES_PASSWORD: synthetic-ci-config-only
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.1'
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+      - name: Install PostgreSQL test binaries
+        run: sudo apt-get update && sudo apt-get install -y postgresql-16
+      - name: Backend checks against disposable PostgreSQL
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run pytest -q
+          uv run --extra solver pytest -q tests/test_planner_cp_sat.py tests/test_cooking_api.py tests/test_cooking_phases.py tests/test_actual_placement.py
+          uv run python -c 'import json; from pathlib import Path; from app.main import app; Path("openapi.json").write_text(json.dumps(app.openapi(), indent=2) + "\n")'
+      - name: Frontend, translation parity and contract checks
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run api:types
+          npm run typecheck
+          npm test -- --run
+          npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: Check generated contracts and Compose
+        run: |
+          git diff --exit-code -- backend/openapi.json frontend/src/api/schema.d.ts
+          docker compose config --quiet
+          git diff --check
+      - name: Validate production WebSocket proxy configuration
+        run: >-
+          docker run --rm --add-host api:127.0.0.1
+          --mount "type=bind,src=$PWD/frontend/nginx.conf,dst=/etc/nginx/conf.d/default.conf,readonly"
+          nginx:stable-alpine nginx -t

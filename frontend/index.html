@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kredenz</title>
+  <!-- Home screen app. The manifest has no start_url on purpose: the icon then opens the personal link it was added from. -->
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="1024x1024" href="/icon-1024.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Kredenz" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#fef2f2" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#341308" media="(prefers-color-scheme: dark)" />
+  <!-- Safari would otherwise turn quantities into phone links. -->
+  <meta name="format-detection" content="telephone=no" />
+</head>
+<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+</html>

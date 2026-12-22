@@ -1,0 +1,18 @@
+{
+  "id": "synthetic-001",
+  "title": "Testgericht mit Linsen",
+  "text": "Synthetische Daten für Importtests",
+  "images": [],
+  "categories": [
+    "Test"
+  ],
+  "yield": "4 Portionen",
+  "prepTime": "10 min",
+  "cookTime": "20 min",
+  "totalTime": "30 min",
+  "ingredients": "200 g rote Linsen\n600 ml Wasser",
+  "instructions": "Linsen abspülen.\nNach Packungsangabe garen.",
+  "nutrition": "",
+  "notes": "",
+  "link": ""
+}

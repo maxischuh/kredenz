@@ -1,0 +1,110 @@
+from datetime import timedelta
+import secrets
+import unicodedata
+from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.auth import token_digest
+from app.core.errors import fail
+from app.modules.accounts.models import Household, LoginSession, Membership, User, UserAvatar
+
+
+def normalize_login(value: str) -> str:
+    normalized = unicodedata.normalize('NFKC', value).strip().casefold()
+    if not normalized or len(normalized) > 200:
+        fail(422, 'INVALID_LOGIN', 'Enter a valid username.', 'login')
+    return normalized
+
+
+def find_user(db: Session, login: str) -> User:
+    user = db.scalar(select(User).where(User.login_normalized == normalize_login(login), User.disabled_at.is_(None)))
+    if user is None:
+        fail(404, 'USER_NOT_FOUND', 'This user was not found.')
+    return user
+
+
+def create_user(db: Session, login: str, now) -> User:
+    normalized = normalize_login(login)
+    if db.scalar(select(User.id).where(User.login_normalized == normalized)):
+        fail(409, 'LOGIN_EXISTS', 'This username already exists.', 'login')
+    user = User(login_normalized=normalized, updated_at=now)
+    db.add(user)
+    db.flush()
+    return user
+
+
+def find_avatar(db: Session, user_id: UUID) -> UserAvatar | None:
+    return db.scalar(select(UserAvatar).where(UserAvatar.user_id == user_id))
+
+
+def change_avatar(db: Session, user_id: UUID, now, **changes) -> UserAvatar:
+    # The user lock also serializes the first change, when there is no avatar row yet.
+    db.scalar(select(User.id).where(User.id == user_id).with_for_update())
+    avatar = find_avatar(db, user_id)
+    if avatar is None:
+        avatar = UserAvatar(user_id=user_id, updated_at=now, **changes)
+        db.add(avatar)
+    else:
+        for field, value in changes.items():
+            setattr(avatar, field, value)
+        avatar.revision += 1
+        avatar.updated_at = now
+    db.flush()
+    return avatar
+
+
+def create_household(db: Session, name: str, member_login: str | None, timezone: str, now) -> Household:
+    if not name.strip() or len(name.strip()) > 200:
+        fail(422, 'INVALID_NAME', 'Enter a household name.', 'name')
+    try:
+        ZoneInfo(timezone)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        fail(422, 'INVALID_TIMEZONE', 'Enter a valid IANA time zone.', 'timezone')
+    household = Household(name=name.strip(), timezone=timezone, updated_at=now)
+    db.add(household)
+    db.flush()
+    if member_login is not None:
+        add_member(db, household.id, member_login, now)
+    return household
+
+
+def open_session(db: Session, login: str, now, hours: int) -> tuple[LoginSession, str]:
+    user = find_user(db, login)
+    token = secrets.token_urlsafe(32)
+    session = LoginSession(user_id=user.id, token_digest=token_digest(token),
+                           csrf_token=secrets.token_urlsafe(32),
+                           expires_at=now + timedelta(hours=hours), updated_at=now)
+    db.add(session)
+    db.flush()
+    return session, token
+
+
+def lock_household(db: Session, household_id: UUID) -> Household:
+    household = db.scalar(select(Household).where(Household.id == household_id).with_for_update())
+    if household is None:
+        fail(404, 'NOT_FOUND', 'The household was not found.')
+    return household
+
+
+def add_member(db: Session, household_id: UUID, login_name: str, now) -> Membership:
+    user = find_user(db, login_name)
+    if db.scalar(select(Membership.id).where(Membership.household_id == household_id,
+                                            Membership.user_id == user.id, Membership.left_at.is_(None))):
+        fail(409, 'ALREADY_MEMBER', 'This user is already a member.')
+    member = Membership(household_id=household_id, user_id=user.id, joined_at=now, updated_at=now)
+    db.add(member)
+    db.flush()
+    return member
+
+
+def remove_member(db: Session, household_id: UUID, membership_id: UUID, now) -> None:
+    member = db.scalar(select(Membership).where(Membership.household_id == household_id,
+                                                Membership.id == membership_id, Membership.left_at.is_(None)))
+    if member is None:
+        fail(404, 'NOT_FOUND', 'This member was not found.')
+    member.left_at = now
+    member.updated_at = now
+    member.revision += 1

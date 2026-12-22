@@ -1,0 +1,29 @@
+import { defineConfig } from 'vitest/config';
+import type {Plugin} from 'vite';
+import react from '@vitejs/plugin-react';
+
+function offlineShell():Plugin{return {
+  name:'kredenz-public-offline-shell',apply:'build',
+  generateBundle(_,bundle){
+    const files=['/','/index.html',...Object.keys(bundle).filter(name=>/\.(?:js|css|woff2)$/.test(name)).map(name=>'/'+name)];
+    const version='kredenz-shell-'+Object.keys(bundle).sort().join('-');
+    this.emitFile({type:'asset',fileName:'sw.js',source:`
+const CACHE=${JSON.stringify(version)}, FILES=${JSON.stringify(files)};
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES))));
+self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(keys=>Promise.all(keys.filter(key=>/^(kredenz|mise)-shell-/.test(key)&&key!==CACHE).map(key=>caches.delete(key))))])));
+self.addEventListener('fetch',event=>{
+ const request=event.request,url=new URL(request.url);
+ if(request.method!=='GET'||url.origin!==self.location.origin||url.pathname==='/api'||url.pathname.startsWith('/api/'))return;
+ if(request.mode==='navigate')event.respondWith(fetch(request).catch(()=>caches.match('/index.html',{ignoreVary:true}).then(value=>value||Response.error())));
+ else if(FILES.includes(url.pathname))event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(url.pathname,{ignoreVary:true}))||fetch(request)));
+});
+`});
+  },
+};}
+
+export default defineConfig({
+  plugins: [react(),offlineShell()],
+  cacheDir: process.env.KREDENZ_VITE_CACHE_DIR ?? 'node_modules/.vite',
+  server: {watch:process.env.KREDENZ_VITE_POLLING==='1'?{usePolling:true}:undefined, proxy: { '/api': {target:process.env.KREDENZ_DEV_API_TARGET ?? 'http://127.0.0.1:8000',ws:true} } },
+  test: { environment: 'jsdom', include: ['src/**/*.test.tsx', 'src/**/*.test.ts'], restoreMocks: true },
+});
