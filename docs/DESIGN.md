@@ -28,6 +28,7 @@ Kredenz reads like a food magazine and behaves like a native app: editorial head
 - Time, energy and protein score stand in three equal columns without boxes. The score wears its band color as a capsule.
 - Rules and space separate content. A dark rule opens a recipe section; light rules separate rows and start at the text beside a tick.
 - Settings, users and similar choices are grouped lists: label left, value right.
+- Every dropdown and date field is the same bordered field with the same chevron, also in settings, filters and plan choices. Only its width depends on the place. phone.spec.ts checks this.
 - Corners come from one scale: 10 px for small pictures and fields, 16 px for large pictures, groups, notices and sheets, capsules for buttons. Ticks, avatars and vote buttons are circles. Nothing casts a shadow. avatar.spec.ts checks this.
 - Touching a row tints it from edge to edge; touching a button dims it. The current tab has a colored icon and never a shape behind it.
 - On a desktop, the current section has an orange line under its name instead of a colored icon.

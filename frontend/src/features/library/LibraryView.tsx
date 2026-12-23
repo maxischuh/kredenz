@@ -159,7 +159,7 @@ export function LibraryView({dataRevision=0}:{dataRevision?:number}) {
       </dl>{report.errors.map((message,index)=><p key={index} className={message.severity==='error'?'notice':''}>{t('import.entryMessage',{index:message.entry_index,message:errorText(message)})}</p>)}</div>}
     </details>
     {(items.length>0||type)&&<div className="library-tools">
-      {!sorting&&<label className="type-filter"><span className="sr">{t('dish.filter')}</span><select value={type} onChange={event=>setType(event.target.value as DishType|'')}><option value="">{t('dish.all')}</option>{dishTypes.map(value=><option key={value} value={value}>{t(`dish.${value}`)}</option>)}</select></label>}
+      {!sorting&&<label><span className="sr">{t('dish.filter')}</span><select value={type} onChange={event=>setType(event.target.value as DishType|'')}><option value="">{t('dish.all')}</option>{dishTypes.map(value=><option key={value} value={value}>{t(`dish.${value}`)}</option>)}</select></label>}
       <button className="secondary" aria-expanded={sorting} onClick={()=>{setSorting(!sorting);if(sorting&&stale){setStale(false);setVersion(value=>value+1);}}}>{t(sorting?'dish.done':'dish.sort')}</button>
     </div>}
     {sorting&&<TypeReview root={prefix} csrf={me!.csrf_token} onChanged={()=>setStale(true)}/>}

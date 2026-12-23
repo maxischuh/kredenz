@@ -17,6 +17,7 @@
   --muted:#86574a; --line:#7c2d121f; --tint:#fee6d5; --soft:#f9eae8; --stroke:#a87261;
   --warn:#7c2d12; --peach:#fdd8be; --danger:#c53030;
   --surface:#fff; --rule:#7c2d12;
+  --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a84d0d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
   --radius-small:10px; --radius:16px; --capsule:24px;
   --photo-shade:31 11 5;
   --pad:clamp(15px,5.4vw,25px);
@@ -34,6 +35,7 @@
     --muted:#dac4bd; --line:#fef2f224; --tint:#57200d; --soft:#5a2410; --stroke:#b08171;
     --warn:#fdd8be; --peach:#693009; --danger:#ffb4a6;
     --surface:#451a0b; --rule:#fef2f2a6;
+    --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23fbab73' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
   }
 }
 * { box-sizing:border-box; min-width:0 }
@@ -63,7 +65,7 @@ small,.muted,.item-status,.file-name { font-size:.875rem; line-height:1.5; color
 .eyebrow,.recipe-card:first-child>.tags,.recipe-detail>.tags,.dish-tag { font-size:.75rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--highlight) }
 a { color:var(--color-text); text-decoration-color:var(--color-accent); text-decoration-thickness:2px; text-underline-offset:.2em }
 svg { flex:none; vertical-align:middle }
-.sr,.app-header label,.round-selector label {
+.sr,.round-selector label {
   position:absolute; width:1px; height:1px; padding:0; margin:-1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap; border:0
 }
 :focus-visible { outline:3px solid currentColor; outline-offset:2px }
@@ -97,6 +99,15 @@ fieldset { padding:1rem 0 .7rem; border:0; border-top:1px solid var(--line) }
 legend { font-size:1.02rem; font-weight:650; padding:0 .6rem 0 0; max-width:100% }
 label { display:grid; gap:.4rem; font-size:.93rem; font-weight:550 }
 input,select,textarea { width:100%; background:var(--surface); font-size:1rem; font-weight:400; border:1px solid var(--stroke); padding:.65rem .72rem }
+/* Every dropdown and date field is the same box with the same chevron; places may only change its width.
+   Without appearance:none iOS sizes date fields as content-box, which pushes them past the page edge. */
+select,input:is([type=date],[type=datetime-local]) {
+  appearance:none; -webkit-appearance:none; height:46px; padding-block:0; padding-right:2.3rem; line-height:1.4; text-align:start; text-overflow:ellipsis; cursor:pointer;
+  background:var(--surface) var(--chevron) no-repeat right .9rem center
+}
+::-webkit-date-and-time-value { text-align:start }
+/* The browser's own calendar icon lies invisibly under the chevron and still opens the calendar. */
+::-webkit-calendar-picker-indicator { opacity:0; width:1.4rem; margin:0 -1.7rem 0 0; padding:0; cursor:pointer }
 textarea { min-height:6rem; resize:vertical }
 input[type=checkbox] { appearance:none; display:grid; place-items:center; width:24px; min-width:24px; height:24px; min-height:24px; margin:0; padding:0; flex:none; border:1.5px solid var(--stroke); border-radius:50%; background:none; cursor:pointer; transition:background .22s }
 input[type=checkbox]:disabled { opacity:.62; cursor:default }
@@ -148,11 +159,7 @@ html,body { height:100%; overflow:hidden }
 .avatar[data-color=red] { background:#a5352a }
 .avatar[data-color=gray] { background:#59625c }
 .brand a { display:flex; align-items:center; gap:7px; min-height:44px; text-decoration:none; color:inherit }
-.household-picker { flex:1; min-width:44px; max-width:15rem }
 .language-settings { margin-left:auto; max-width:100%; display:flex; gap:8px; align-items:center; flex-wrap:wrap }
-.app-header select,.round-selector select { background:transparent; color:inherit; border:0; text-overflow:ellipsis; padding:.5rem 0; font-size:.875rem; min-height:44px; cursor:pointer }
-.app-header select { width:auto; font-size:.81rem }
-.app-header option { background:var(--color-background); color:var(--color-text) }
 .language-settings p { font-size:.85rem; margin:0 }
 .language-settings:has(p:not(:only-child)) { order:4; flex-basis:100% }
 .section-heading,.toolbar,.sheet-title,.list-progress,.item-line,.sync-line,.meal-row { display:flex; align-items:center; justify-content:space-between; gap:12px }
@@ -171,7 +178,6 @@ html,body { height:100%; overflow:hidden }
 .main-navigation [aria-current],.main-navigation a:active { color:var(--color-text) }
 .main-navigation [aria-current] svg { color:var(--color-accent) }
 .signed-out { max-width:29rem; padding-bottom:1rem }
-.signed-out .app-header select { font-size:1rem }
 .welcome { display:flex; align-items:center; flex-direction:column; padding:clamp(15px,9vh,100px) 0 4vh; color:var(--color-text) }
 .welcome p { color:var(--muted); font-size:.94rem }
 .account { margin-top:1rem }
@@ -300,11 +306,7 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 .profile-preview { padding:1rem; font-size:.88rem }
 
 .library-tools,.type-filters { display:flex; gap:10px; align-items:center; margin-bottom:1rem }
-/* The dish filter is a capsule like the button beside it, with its own chevron instead of the system one. */
-.type-filter { position:relative; display:block }
-.type-filter select { appearance:none; -webkit-appearance:none; background:var(--soft); color:var(--highlight); border:0; border-radius:var(--capsule); padding:.6rem 2.5rem .6rem 1.1rem; line-height:1.25; font-weight:600; text-overflow:ellipsis; cursor:pointer }
-.type-filter:after { content:""; position:absolute; top:50%; right:1.15rem; width:.42rem; height:.42rem; border:solid var(--highlight); border-width:0 2px 2px 0; transform:translateY(-70%) rotate(45deg); pointer-events:none }
-.library-tools select { width:auto }
+.library-tools label { min-width:0 }
 .library-tools button { margin-left:auto }
 .type-filters>* { flex:1; min-width:0 }
 .type-rows { list-style:none; padding:0 }
@@ -325,7 +327,7 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 .discover-view { max-width:32rem; margin:auto }
 .new-round { display:block; margin:1.2rem auto; width:100% }
 .round-selector { display:flex; align-items:center; gap:9px }
-.round-selector select { width:auto; font-size:1rem; color:var(--color-text); font-weight:550 }
+.round-selector select { width:auto }
 .voting-round { margin:1rem 0 }
 .participant-editor,.round-results { margin-top:1.25rem }
 .own-choices li,.round-results li { padding:1rem 0; border-top:1px solid var(--line) }
@@ -509,12 +511,8 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 .store-sections li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem; align-items:end; margin:1rem 0 }
 .route-buttons button { padding:.5rem; min-width:44px }
 @media(max-width:370px) {
-  .type-rows select { padding-inline:.5rem 0; font-size:.94rem }
-  .type-filter select { padding-inline:.8rem 2rem; font-size:.94rem }
-  .type-filter:after { right:.85rem }
   .library-tools .secondary { padding-inline:.7rem; font-size:.94rem }
   .app-header,.meal-row,.meal-toggle { gap:7px }
-  .app-header select { font-size:.78rem }
   .meal-symbol,.meal-toggle .recipe-photo,.empty-day svg { width:42px; height:42px }
   .week-view .section-heading { gap:5px }
   .toolbar { gap:0 }
@@ -560,7 +558,7 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
   .card-stack { border-radius:var(--radius) }
   .vote-actions { width:100%; max-width:28rem; margin-inline:auto }
 }
-@media(forced-colors:active) { input[type=checkbox] { appearance:auto } }
+@media(forced-colors:active) { input[type=checkbox],select { appearance:auto; background-image:none } }
 @keyframes arrive { from { translate:0 4px } }
 @keyframes slide { from { transform:translateY(100%) } }
 @keyframes deal { from { opacity:.4; translate:6% 0; rotate:1deg } }
@@ -572,13 +570,13 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 
 /* Personal links, settings and administration */
 .settings-row { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; min-height:54px; padding:7px 0 }
-/* Label on the left, value on the right; selects look like values. */
+/* Label on the left, value on the right. */
 .settings-row>:last-child:not(:only-child) { margin-left:auto }
 .settings-row>strong { font-weight:400; color:var(--muted) }
 .settings-row>span:last-child { color:var(--muted); text-align:right }
 .settings-row .secondary { background:none; padding-inline:.4rem 0 }
 .settings-row label { font-size:1.0625rem; font-weight:400 }
-.settings-row select { width:auto; max-width:65%; margin-left:auto; padding:.4rem 0; border:0; background:none; color:var(--muted); font-size:1.0625rem; text-align:right; text-align-last:right }
+.settings-row select { width:auto; max-width:65%; margin-left:auto }
 .group { margin:1.1rem 0; padding-inline:1rem }
 .group>*+* { border-top:1px solid var(--line) }
 .settings-row .language-settings { margin:0; width:100% }

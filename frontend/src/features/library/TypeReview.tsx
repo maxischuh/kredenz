@@ -26,7 +26,7 @@ export function TypeReview({root,csrf,onChanged}:{root:string;csrf:string;onChan
       <p role="status">{open?t('dish.openCount',{count:open}):t('dish.allReviewed')}</p>
       <div className="type-filters">
         <input type="search" aria-label={t('dish.search')} placeholder={t('dish.search')} value={text} onChange={event=>setText(event.target.value)}/>
-        <span className="type-filter"><select aria-label={t('dish.filter')} value={filter} onChange={event=>setFilter(event.target.value as DishType|'')}><option value="">{t('dish.all')}</option>{dishTypes.map(type=><option key={type} value={type}>{t(`dish.${type}`)}</option>)}</select></span>
+        <select aria-label={t('dish.filter')} value={filter} onChange={event=>setFilter(event.target.value as DishType|'')}><option value="">{t('dish.all')}</option>{dishTypes.map(type=><option key={type} value={type}>{t(`dish.${type}`)}</option>)}</select>
       </div>
       <ul className="type-rows">{shown.map(item=><li key={item.recipe_id} data-origin={item.type_origin}>
         <span>{item.title}{!item.servings_known&&<small>{t('library.unknownServings')}</small>}</span>

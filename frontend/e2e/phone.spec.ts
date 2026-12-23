@@ -54,3 +54,25 @@ for(const language of ['de','en'] as const){
   await expect(amounts).toHaveText(['200 g','600 ml']);await expect(page.getByRole('checkbox',{name:'200 g rote Linsen',exact:true})).toBeChecked();
  });
 }
+test('dropdowns and date fields look the same in every view and stay on the page',async({page})=>{
+  await page.setViewportSize({width:320,height:640});await openAs(page,'avatar-de','#account');
+  const looks=new Set<string>();const seen:string[]=[];
+  const collect=async(name:string)=>{
+    const fields=await page.locator('select,input[type=date],input[type=datetime-local]').evaluateAll(elements=>elements.filter(element=>element.checkVisibility()).map(element=>{
+      const {appearance,backgroundColor,backgroundImage,borderColor,borderRadius,borderWidth,color,fontSize,fontWeight,height,paddingLeft,textAlign}=getComputedStyle(element);
+      const box=element.getBoundingClientRect();
+      return {look:JSON.stringify({appearance,backgroundColor,backgroundImage,borderColor,borderRadius,borderWidth,color,fontSize,fontWeight,height,paddingLeft,textAlign}),inside:box.left>=15&&box.right<=innerWidth-15};}));
+    expect(fields.length,name).toBeGreaterThan(0);expect(fields.every(field=>field.inside),name).toBe(true);
+    fields.forEach(field=>looks.add(field.look));seen.push(name);
+    await page.screenshot({path:test.info().outputPath(`${name}.png`)});
+  };
+  await expect(page.locator('#active-household')).toBeVisible();await collect('settings');
+  await page.goto('/#library');await expect(page.locator('.library-tools select')).toBeVisible();await collect('library');
+  await page.getByRole('button',{name:'Rezepte sortieren',exact:true}).click();await expect(page.locator('.type-rows select').first()).toBeVisible();await collect('sorting');
+  await page.goto('/#week');await page.getByRole('button',{name:'Neue Woche planen',exact:true}).click();await collect('week');
+  // iOS ignores the width of date fields that keep their native appearance.
+  await expect(page.locator('#plan-week')).toHaveCSS('appearance','none');
+  await page.goto('/#discover');await page.getByRole('button',{name:'Neue Runde starten',exact:true}).click();
+  await page.locator('.week-needs>summary').click();await expect(page.locator('.week-needs select').first()).toBeVisible();await collect('discover');
+  expect([...looks]).toHaveLength(1);expect(seen).toHaveLength(5);
+});
