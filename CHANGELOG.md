@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.2
 
 - Add a recipe by pasting the address of its web page.
 - Discover shows only as many cards as the week still needs, stops when it is covered and says when there is nothing left to decide.
@@ -8,8 +8,12 @@
 - Administration sets the dishes and portions of a normal week, now including side dishes, and shows how many cards that takes.
 - A demo household with its own recipes and a second person who votes at random. It can be reset at any time.
 - Every page shows the version, with a β while Kredenz is in beta.
+- One image, `kredenz`, replaces `kredenz-api` and `kredenz-web`. The database keeps its own container and is cut off from every other network.
+- `generate_config.sh` creates the settings, `backup.sh` backs up and `update.sh` installs the newest release.
 
 API: `GET rounds/suggestion` is gone; `GET rounds/week` and `POST rounds/{id}/more` are new, and round views have a new shape.
+
+Updating from 0.1.0-beta.1: [back up as described there](https://github.com/maxischuh/kredenz/blob/v0.1.0-beta.1/docs/OPERATIONS.md#back-up), unpack `kredenz.tar.gz` and move its files, including `.env.example`, over your installation. Keep your `.env`, then run `docker compose up -d --remove-orphans`. Your data stays where it is.
 
 ## 0.1.0-beta.1
 

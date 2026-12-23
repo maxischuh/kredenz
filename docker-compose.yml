@@ -6,6 +6,14 @@ x-database-environment: &database-environment
   POSTGRES_DB: mise
   POSTGRES_USER: mise
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+# One image for everything Kredenz runs, with no rights beyond its own files.
+x-kredenz: &kredenz
+  build:
+    context: .
+    args:
+      INSTALL_SOLVER: ${KREDENZ_INSTALL_SOLVER:-${MISE_INSTALL_SOLVER:-false}}
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
 services:
   db:
     image: postgres:16-alpine
@@ -16,27 +24,24 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks: [database]
+    security_opt: ["no-new-privileges:true"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U mise -d mise"]
       interval: 5s
       timeout: 3s
       retries: 12
   migrate:
-    build:
-      context: ./backend
-      args:
-        INSTALL_SOLVER: ${KREDENZ_INSTALL_SOLVER:-${MISE_INSTALL_SOLVER:-false}}
+    <<: *kredenz
     environment: *database-environment
     command: ["/app/.venv/bin/alembic", "upgrade", "head"]
+    networks: [database]
     depends_on:
       db:
         condition: service_healthy
-  api:
+  web:
+    <<: *kredenz
     restart: unless-stopped
-    build:
-      context: ./backend
-      args:
-        INSTALL_SOLVER: ${KREDENZ_INSTALL_SOLVER:-${MISE_INSTALL_SOLVER:-false}}
     environment:
       <<: *database-environment
       KREDENZ_ALLOWED_ORIGINS: '${KREDENZ_ALLOWED_ORIGINS:-${MISE_ALLOWED_ORIGINS:-["http://127.0.0.1:8080"]}}'
@@ -49,8 +54,11 @@ services:
       KREDENZ_MAX_ENTRY_BYTES: ${KREDENZ_MAX_ENTRY_BYTES:-${MISE_MAX_ENTRY_BYTES:-20971520}}
       KREDENZ_MAX_IMAGE_PIXELS: ${KREDENZ_MAX_IMAGE_PIXELS:-${MISE_MAX_IMAGE_PIXELS:-20000000}}
       KREDENZ_MAX_JSON_BYTES: ${KREDENZ_MAX_JSON_BYTES:-${MISE_MAX_JSON_BYTES:-1048576}}
+    ports:
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8080}:8000"
     volumes:
       - media:/data
+    networks: [default, database]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -59,14 +67,10 @@ services:
       interval: 5s
       timeout: 4s
       retries: 12
-  web:
-    restart: unless-stopped
-    build: ./frontend
-    ports:
-      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8080}:80"
-    depends_on:
-      api:
-        condition: service_healthy
+networks:
+  # Has no way out: only Kredenz reaches the database, and the database reaches nothing.
+  database:
+    internal: true
 volumes:
   pgdata: {}
   media: {}

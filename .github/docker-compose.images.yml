@@ -2,10 +2,7 @@
 services:
   migrate:
     build: !reset null
-    image: KREDENZ_NAMESPACE/kredenz-api:KREDENZ_VERSION
-  api:
-    build: !reset null
-    image: KREDENZ_NAMESPACE/kredenz-api:KREDENZ_VERSION
+    image: KREDENZ_NAMESPACE/kredenz:KREDENZ_VERSION
   web:
     build: !reset null
-    image: KREDENZ_NAMESPACE/kredenz-web:KREDENZ_VERSION
+    image: KREDENZ_NAMESPACE/kredenz:KREDENZ_VERSION

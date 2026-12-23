@@ -32,3 +32,6 @@ class Settings(BaseSettings):
     max_image_pixels: int = Field(default=20_000_000, ge=1, validation_alias=_setting('MAX_IMAGE_PIXELS'))
 
     max_json_bytes: int = Field(default=1024*1024, ge=1, validation_alias=_setting('MAX_JSON_BYTES'))
+
+    # The container image sets this to the built interface. Unset, only the API is served and Vite does the rest.
+    web_dir: Path | None = Field(default=None, validation_alias='KREDENZ_WEB_DIR')

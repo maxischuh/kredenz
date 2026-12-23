@@ -26,6 +26,7 @@ from app.modules.planner.routes import router as planner_router
 from app.modules.planner.cooking_routes import router as cooking_router
 from app.core.config import Settings
 from app.core.database import check_database, create_database_engine
+from app.core.web import WebMiddleware
 
 
 class HealthResponse(BaseModel):
@@ -41,7 +42,8 @@ def create_app(settings: Settings | None = None, clock=utc_now) -> FastAPI:
         yield
         engine.dispose()
 
-    app = FastAPI(title="Kredenz", version="0.1.0-beta.1", lifespan=lifespan)
+    app = FastAPI(title="Kredenz", version="0.1.0-beta.2", lifespan=lifespan,
+                  openapi_url=None if settings.web_dir else '/openapi.json')
     app.state.database_engine = engine
     app.state.settings = settings
     app.state.clock = clock
@@ -69,6 +71,9 @@ def create_app(settings: Settings | None = None, clock=utc_now) -> FastAPI:
         if request.url.path.startswith('/api/'):
             response.headers['Cache-Control'] = 'no-store'
         return response
+
+    if settings.web_dir:
+        app.add_middleware(WebMiddleware, directory=settings.web_dir)
 
     @app.exception_handler(HTTPException)
     async def http_error(request, error):

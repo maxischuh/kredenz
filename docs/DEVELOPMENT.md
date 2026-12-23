@@ -4,11 +4,11 @@ How Kredenz is built, run locally and verified. For installing and using it see 
 
 ## Stack
 
-Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16, and React with TypeScript and Vite, served by Nginx. See [architecture](ARCHITECTURE.md). Engineering rules are in [CONTRIBUTING](../CONTRIBUTING.md).
+Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16, and React with TypeScript and Vite. FastAPI serves the built interface. See [architecture](ARCHITECTURE.md). Engineering rules are in [CONTRIBUTING](../CONTRIBUTING.md).
 
 ## Compose startup
 
-Requirements: Docker Engine and Docker Compose. Copy `.env.example` to `.env` and set your own random POSTGRES_PASSWORD. The template has no working credentials.
+Requirements: Docker Engine and Docker Compose. `./generate_config.sh` creates `.env` with a random POSTGRES_PASSWORD.
 
 ```sh
 docker compose config --quiet
@@ -18,9 +18,9 @@ curl --fail http://127.0.0.1:8080/api/v1/health/live
 curl --fail http://127.0.0.1:8080/api/v1/health/ready
 ```
 
-Web is published on port 8080 of every network interface; WEB_PORT changes the port and WEB_BIND=127.0.0.1 limits it to the host. Nginx serves the production build and proxies /api to the private API on port 8000. PostgreSQL is private at db:5432. The database healthcheck gates migrations, which gate the API. Startup does not create demo users or households. `docker compose down` stops services without deleting the database volume. Never automatically delete volumes. Build contexts use positive lists and exclude local secrets, data, exports, photos and environments.
+Kredenz is published on port 8080 of every network interface; WEB_PORT changes the port and WEB_BIND=127.0.0.1 limits it to the host. The one image is built by the `Dockerfile` in the root: Node builds the interface, and KREDENZ_WEB_DIR tells the API to serve it. PostgreSQL is private at db:5432. The database healthcheck gates migrations, which gate Kredenz. Startup does not create demo users or households. `docker compose down` stops services without deleting the database volume. Never automatically delete volumes. The build context uses a positive list and excludes local secrets, data, exports, photos and environments.
 
-See [operations](OPERATIONS.md) for install, optional HTTPS, backup, restore, update and rollback. Allow the port only from the home network or VPN. Do not expose API or database ports.
+See [operations](OPERATIONS.md) for install, optional HTTPS, backup, restore, update and rollback. Allow the port only from the home network or VPN. Do not expose the database port.
 
 ## First-user setup
 
@@ -28,7 +28,7 @@ Kredenz has no passwords. Open it, open "Administration", create a household and
 
 **Anyone who can reach the address can open every user and the administration page.** Keep Kredenz on the home network or behind a VPN. See [access](CONCEPTS.md#access).
 
-Set KREDENZ_COOKIE_SECURE=false for plain HTTP (home network or local development), true for HTTPS; without the variable it is true. KREDENZ_ALLOWED_ORIGINS is an exact JSON origin list, such as `["http://127.0.0.1:8080"]`; adjust it for a different port or the deployment HTTPS origin. Apply Compose configuration changes with `docker compose up -d api`. The [API contract](API.md) documents sessions and CSRF.
+Set KREDENZ_COOKIE_SECURE=false for plain HTTP (home network or local development), true for HTTPS; without the variable it is true. KREDENZ_ALLOWED_ORIGINS is an exact JSON origin list, such as `["http://127.0.0.1:8080"]`; adjust it for a different port or the deployment HTTPS origin. Apply Compose configuration changes with `docker compose up -d`. The [API contract](API.md) documents sessions and CSRF.
 
 ## Local development
 
@@ -52,11 +52,11 @@ Vite binds to 127.0.0.1:5173 and proxies to the API on 8000. Without a local DB,
 
 ## Private Mela storage and import API
 
-Compose persists originals, sanitized images and thumbnails in its API-only media volume at /data. Local API processes default to the repository data/ directory; KREDENZ_DATA_DIR overrides the local path. Keep it outside the web root and Git. The database and media must be backed up together. Never remove the media volume during updates.
+Compose persists originals, sanitized images and thumbnails in the private media volume at /data. Local API processes default to the repository data/ directory; KREDENZ_DATA_DIR overrides the local path. Keep it outside the web root and Git. The database and media must be backed up together. Never remove the media volume during updates.
 
 POST /api/v1/households/{household_id}/imports accepts one multipart file field with a .melarecipe or .melarecipes collection. It requires the existing session cookie, exact Origin and X-CSRF-Token. The report distinguishes created, updated, unchanged, failed and warnings by entry number. Global archive failures create no import rows. Raw originals are protected and source fields remain in their original language.
 
-Limits in .env.example are configurable bytes/counts. Defaults are 500 MiB upload, 500 MiB expansion, 2,000 entries, 20 MiB per entry, 20 megapixels per image and 1 MiB for ordinary JSON requests. Nginx streams API bodies to these application limits rather than accepting its default one-megabyte file cap. Upload/import proxy timeouts are 10 minutes; introduce a job worker before increasing long-running workloads significantly. Corrupt or unsupported images retain the recipe and original with a warning. Raster display copies support JPEG, PNG, WebP and GIF, contain no original metadata and never invoke external interpreters. Unknown yields/times remain flagged for review.
+Limits in .env.example are configurable bytes/counts. Defaults are 500 MiB upload, 500 MiB expansion, 2,000 entries, 20 MiB per entry, 20 megapixels per image and 1 MiB for ordinary JSON requests. Bodies are streamed to these limits. A reverse proxy in front needs matching body limits and a read timeout of about 10 minutes, because an import answers only when it is complete; introduce a job worker before increasing long-running workloads significantly. Corrupt or unsupported images retain the recipe and original with a warning. Raster display copies support JPEG, PNG, WebP and GIF, contain no original metadata and never invoke external interpreters. Unknown yields/times remain flagged for review.
 
 ## Mobile library
 
@@ -84,12 +84,12 @@ The plan shows consumption totals and proposed production separately. Confirm on
 
 ## Local nutrition data and corrections
 
-The app needs no external AI or runtime food service. Download the BLS 4.0/2025-DE package from the [official source](https://blsdb.de/download), keep its workbooks outside Git and read the supplied license. Copy the data and component workbooks into the API container's temporary directory, then run local administration:
+The app needs no external AI or runtime food service. Download the BLS 4.0/2025-DE package from the [official source](https://blsdb.de/download), keep its workbooks outside Git and read the supplied license. Copy the data and component workbooks into the container's temporary directory, then run local administration:
 
 ```sh
-docker compose cp /local/path/BLS_4_0_Daten_2025_DE.xlsx api:/tmp/bls-data.xlsx
-docker compose cp /local/path/BLS_4_0_Components_DE_EN.xlsx api:/tmp/bls-components.xlsx
-docker compose exec api /app/.venv/bin/python -m app.cli import-bls --data /tmp/bls-data.xlsx --components /tmp/bls-components.xlsx --version 4.0
+docker compose cp /local/path/BLS_4_0_Daten_2025_DE.xlsx web:/tmp/bls-data.xlsx
+docker compose cp /local/path/BLS_4_0_Components_DE_EN.xlsx web:/tmp/bls-components.xlsx
+docker compose exec web /app/.venv/bin/python -m app.cli import-bls --data /tmp/bls-data.xlsx --components /tmp/bls-components.xlsx --version 4.0
 ```
 
 The local equivalent is `uv run python -m app.cli import-bls …` in backend with explicit development DB settings. Identical retries report unchanged. New datasets activate the current catalog without overwriting referenced profile history. The reader validates version, exact component/unit mappings and safe bounded XML. Original qualifiers remain unknown, never zero. Attribution: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS), Version 4.0, Deutsche Nährstoffdatenbank, CC BY 4.0. Selected metric/provenance modifications are documented in the UI and NUTRITION.md.
@@ -171,10 +171,10 @@ Versions follow [Semantic Versioning](https://semver.org); a beta is written `0.
 
 1. Set the new version in `frontend/package.json` (`npm version --no-git-tag-version`), `backend/app/main.py` and `backend/pyproject.toml` (Python writes it `0.1.0b1`). Regenerate `backend/openapi.json` and both lock files. Point the download address in `README.md` and both website pages at the new version; the workflow checks this.
 2. Add a section to [CHANGELOG.md](../CHANGELOG.md) whose heading is exactly the version.
-3. Commit to `main`, then tag that commit `v<version>` and push the tag.
+3. Commit to `main`, then immediately tag that commit, because the README and the website already point at the new release. Name the tag `v<version>` and push the tag.
 
-The release workflow checks that the versions match, runs all tests, builds both images for amd64 and arm64 and creates the GitHub release. Running it by hand on a branch builds everything and publishes nothing.
+The release workflow checks that the versions match, runs all tests, builds the image for amd64 and arm64 and creates the GitHub release. Running it by hand on a branch builds everything and publishes nothing.
 
-Images go to Docker Hub as `kredenz-api` and `kredenz-web` when the repository has the variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`, an access token with read and write permission. The release then also contains a `docker-compose.yml` that uses these images. Without them the release is created from source only. To publish images for an existing release later, set both and run the workflow again on its tag.
+The image goes to Docker Hub as `kredenz` when the repository has the variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`, an access token with read and write permission. The release then also contains `kredenz.tar.gz` for new installations and for `update.sh`; `.github/bundle.sh` collects it. Without them the release is created from source only. To publish the image for an existing release later, set both and run the workflow again on its tag.
 
 The website in `site/` is plain HTML and is published by the pages workflow when it changes on `main`.

@@ -4,6 +4,7 @@
 data/
 uploads/
 backups/
+.update-*/
 *.melarecipes
 *.melarecipe
 !tests/fixtures/example.melarecipe

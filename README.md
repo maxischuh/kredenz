@@ -18,23 +18,28 @@ Kredenz runs on your own server and works with the recipes you already have in [
 
 You need Docker with Compose.
 
-1. Download the two files of the release into a new folder. This also creates a random database password:
+1. Get Kredenz:
 
    ```sh
-   mkdir kredenz && cd kredenz
-   release=https://github.com/maxischuh/kredenz/releases/download/v0.1.0-beta.1
-   curl -fLO $release/docker-compose.yml
-   curl -fL $release/env.example | sed "s/^POSTGRES_PASSWORD=.*/&$(openssl rand -hex 24)/" > .env
+   curl -fL https://github.com/maxischuh/kredenz/releases/download/v0.1.0-beta.2/kredenz.tar.gz | tar -xz
+   cd kredenz
    ```
 
-2. To reach Kredenz from other devices, open `.env` and set `KREDENZ_ALLOWED_ORIGINS` to the address you will type, for example `["http://192.168.1.10:8080"]`.
-3. Start it. Docker downloads the images [kredenz-api](https://hub.docker.com/r/maxischuh/kredenz-api) and [kredenz-web](https://hub.docker.com/r/maxischuh/kredenz-web), for x86-64 and ARM64:
+2. Create the settings. The script asks for the port and the address people will open, and creates a random database password:
+
+   ```sh
+   ./generate_config.sh
+   ```
+
+3. Start it. Docker downloads the [Kredenz image](https://hub.docker.com/r/maxischuh/kredenz) for x86-64 or ARM64, and PostgreSQL:
 
    ```sh
    docker compose up -d
    ```
 
-4. Open `http://<server-address>:8080`.
+4. Open the address the script printed.
+
+Later, `./update.sh` backs up your data and installs the newest release. `./backup.sh` only backs up.
 
 To build Kredenz from source instead, see [development](docs/DEVELOPMENT.md#compose-startup).
 
@@ -54,7 +59,7 @@ To build Kredenz from source instead, see [development](docs/DEVELOPMENT.md#comp
 ## Good to know
 
 - **There are no passwords.** Anyone who can reach Kredenz can open every user. Keep it in your home network or behind a VPN, never on the open internet.
-- Your data stays on your server. Back it up before updating: see [operations](docs/OPERATIONS.md), which also covers HTTPS, restore and rollback.
+- Your data stays on your server. Keep copies of `backups/` on another disk: see [operations](docs/OPERATIONS.md), which also covers HTTPS, restore and rollback.
 
 ## More
 

@@ -23,7 +23,7 @@ Routers validate requests and identity. Services enforce domain rules. Pure comp
 
 ## Runtime
 
-Compose now starts db, a one-shot migration service, api and web. Run migrations once after DB readiness and before API startup. Serve the production frontend and proxy /api to the internal API under one origin, published on a port of the home server; an HTTPS reverse proxy is optional. Keep DB and API ports private. Use Vite proxy locally. Prefer an existing VPN for remote access. No automatic port forwarding.
+One image contains the API and the built interface; `app/core/web.py` serves both on one origin, so versions cannot diverge and no web server needs its own configuration. Compose starts it twice: as the one-shot `migrate` service after DB readiness, and as `web`, published on a port of the home server; an HTTPS reverse proxy is optional. PostgreSQL stays a separate container on an internal network, because it has its own versions, upgrades and data. The Kredenz containers run without root and capabilities. Use Vite proxy locally. Prefer an existing VPN for remote access. No automatic port forwarding.
 
 Store relational data in PostgreSQL. Persist originals, images and thumbnails outside the web root and serve through authorized endpoints. Back up DB and media together before upgrades. Test recovery in isolation including a recipe photo and votes. Never automatically delete volumes.
 

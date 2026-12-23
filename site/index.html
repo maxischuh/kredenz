@@ -57,17 +57,16 @@
     </div>
   </div></section>
   <section id="start" class="wrap start">
-    <div><h2>Set up in a few minutes</h2><p>You need a computer that stays on, such as a small home server, with Docker and Compose.</p><p>Then open <b>http://127.0.0.1:8080</b>, go to Administration and create your household. To reach Kredenz from your phone, follow the <a href="https://github.com/maxischuh/kredenz#start">setup guide</a>.</p><p>This is a beta. Back up your data before every update.</p></div>
+    <div><h2>Set up in a few minutes</h2><p>You need a computer that stays on, such as a small home server, with Docker and Compose.</p><p>Then open the address the setup printed, go to Administration and create your household. The <a href="https://github.com/maxischuh/kredenz#start">setup guide</a> explains the rest.</p><p>This is a beta. <code>./update.sh</code> backs up your data before every update.</p></div>
     <div><pre tabindex="0"><code><span># get Kredenz</span>
-mkdir kredenz &amp;&amp; cd kredenz
-release=https://github.com/maxischuh/kredenz/releases/download/v0.1.0-beta.1
-curl -fLO $release/docker-compose.yml
+curl -fL https://github.com/maxischuh/kredenz/releases/download/v0.1.0-beta.2/kredenz.tar.gz |
+  tar -xz
+cd kredenz
 
 <span># create the settings with a random database password</span>
-curl -fL $release/env.example |
-  sed "s/^POSTGRES_PASSWORD=.*/&amp;$(openssl rand -hex 24)/" &gt; .env
+./generate_config.sh
 
-<span># download the images and start</span>
+<span># download the image and start</span>
 docker compose up -d</code></pre><p class="warning"><b>There are no passwords.</b> Anyone who can open the address can use every profile. Keep Kredenz in your home network or behind a VPN.</p></div>
   </section>
 </main>

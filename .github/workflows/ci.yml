@@ -48,8 +48,12 @@ jobs:
           git diff --exit-code -- backend/openapi.json frontend/src/api/schema.d.ts
           docker compose config --quiet
           git diff --check
-      - name: Validate production WebSocket proxy configuration
-        run: >-
-          docker run --rm --add-host api:127.0.0.1
-          --mount "type=bind,src=$PWD/frontend/nginx.conf,dst=/etc/nginx/conf.d/default.conf,readonly"
-          nginx:stable-alpine nginx -t
+      - name: Configure, start and back up the real containers
+        run: |
+          unset POSTGRES_PASSWORD
+          WEB_PORT=18080 KREDENZ_ADDRESS=http://127.0.0.1:18080 ./generate_config.sh < /dev/null
+          docker compose up --build -d --wait --wait-timeout 300 || { docker compose logs; exit 1; }
+          curl --fail --silent --show-error http://127.0.0.1:18080/api/v1/health/ready
+          curl --fail --silent --show-error http://127.0.0.1:18080/ | grep -F '<title>'
+          ./backup.sh
+          curl --fail --silent --show-error --retry 10 --retry-all-errors http://127.0.0.1:18080/api/v1/health/ready
