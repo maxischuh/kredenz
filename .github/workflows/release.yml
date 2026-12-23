@@ -28,7 +28,7 @@ jobs:
           version=$(jq -r .version frontend/package.json)
           test "$version" = "$(jq -r .info.version backend/openapi.json)"
           grep -qxF "## $version" CHANGELOG.md
-          for page in README.md site/index.html site/de/index.html; do grep -qF "/releases/download/v$version" "$page"; grep -qF "Version ${version%%-*}" "$page"; done
+          for page in README.md site/index.html site/de/index.html; do grep -qF "maxischuh/kredenz:$version setup" "$page"; grep -qF "Version ${version%%-*}" "$page"; done
           if [ "$IS_TAG" = true ]; then test "$GITHUB_REF_NAME" = "v$version"; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
   verify:
@@ -65,6 +65,13 @@ jobs:
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Collect the setup files that go into the image
+        if: env.NAMESPACE != ''
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          .github/bundle.sh "$NAMESPACE" "$VERSION" "$RUNNER_TEMP/setup"
+          mv "$RUNNER_TEMP/setup/kredenz.tar.gz" .
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -97,9 +104,9 @@ jobs:
 
           ## Install or update
 
-          New: download and unpack \`kredenz.tar.gz\`, then run \`./generate_config.sh\` and \`docker compose up -d\` in the folder \`kredenz\`. Existing installation: run \`./update.sh\` there.
+          New: run \`docker run --rm $NAMESPACE/kredenz:$VERSION setup | tar -xz\`, then \`./generate_config.sh\` and \`docker compose up -d\` in the folder \`kredenz\`. Existing installation: run \`./update.sh\` there.
 
-          \`docker-compose.yml\` and \`env.example\` are the same files on their own. The image is [kredenz](https://hub.docker.com/r/$NAMESPACE/kredenz), for x86-64 and ARM64.
+          \`docker-compose.yml\` and \`env.example\` are the same files on their own, \`kredenz.tar.gz\` holds all of them. The image is [kredenz](https://hub.docker.com/r/$NAMESPACE/kredenz), for x86-64 and ARM64.
           NOTES
           fi
       - name: Create or update the GitHub release

@@ -5,6 +5,7 @@ data/
 uploads/
 backups/
 .update-*/
+/kredenz.tar.gz
 *.melarecipes
 *.melarecipe
 !tests/fixtures/example.melarecipe

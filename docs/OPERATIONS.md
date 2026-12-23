@@ -4,7 +4,7 @@ These procedures were exercised with synthetic data in an isolated Docker Compos
 
 ## Install on a Docker host
 
-1. Unpack the release and run `./generate_config.sh` as in the [README](../README.md#start); from source, run it in the repository. It writes `.env` with a random `POSTGRES_PASSWORD`, `WEB_PORT`, `KREDENZ_ALLOWED_ORIGINS` (the exact addresses people type) and `KREDENZ_COOKIE_SECURE` (`false` for plain HTTP). It never replaces an existing `.env`. Without the script, copy `.env.example` to `.env` and fill it in. `.env` is ignored by Git; never commit it.
+1. Unpack the setup files and run `./generate_config.sh` as in the [README](../README.md#start); from source, run it in the repository. It writes `.env` with a random `POSTGRES_PASSWORD`, `WEB_PORT`, `KREDENZ_ALLOWED_ORIGINS` (the exact addresses people type) and `KREDENZ_COOKIE_SECURE` (`false` for plain HTTP). It never replaces an existing `.env`. Without the script, copy `.env.example` to `.env` and fill it in. `.env` is ignored by Git; never commit it.
 2. `docker compose up -d` for the published image, `docker compose up --build -d` from source. The database healthcheck gates the one-shot `migrate` service, which gates Kredenz itself.
 3. Check `docker compose ps -a`, `curl --fail http://127.0.0.1:${WEB_PORT}/api/v1/health/live` and `/health/ready`.
 4. Create the first household and its users on the administration page ([README](../README.md#set-up-once)).
@@ -42,7 +42,9 @@ Store backups outside the Git working tree and off the disk that holds the live 
 ./backup.sh
 ```
 
-The script pauses Kredenz so that database and files agree, writes `mise.dump`, `media.tgz`, `.env` and `docker-compose.yml` to `backups/<time>/`, checks that both archives can be read and starts Kredenz again. Another folder can be given: `./backup.sh /volume2/backups/kredenz-today`. The folder is readable only by you and contains the database password.
+The script pauses Kredenz so that database and files agree, writes `mise.dump`, `media.tgz`, `.env` and `docker-compose.yml` to `backups/<time>/`, checks that both archives can be read and starts Kredenz again. Another folder can be given: `./backup.sh /volume2/backups/kredenz-today`. The folder is readable only by you and contains the database password. While it runs, the photos need their size on disk twice.
+
+On a Synology, only an administrator may use Docker: run `sudo ./backup.sh` and `sudo ./update.sh`.
 
 Keep at least one backup from before every update. (The Compose project, database and volumes are named `mise`; that is only the former name.)
 
@@ -54,7 +56,7 @@ Restore into new, empty volumes, never over the only copy of live data. A line `
 backup=backups/20260101-120000
 docker compose up -d --wait db
 docker compose exec -T db pg_restore -U mise -d mise --no-owner --exit-on-error < $backup/mise.dump
-docker compose run --rm --no-deps -T --entrypoint tar web -xzp -C /data < $backup/media.tgz
+docker compose run --rm --no-deps -T --entrypoint tar web -xzp --strip-components 1 -C /data < $backup/media.tgz
 docker compose up -d
 ```
 

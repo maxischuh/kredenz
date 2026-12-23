@@ -18,6 +18,10 @@ COPY backend/alembic.ini ./
 COPY backend/migrations ./migrations
 COPY backend/app ./app
 COPY --from=interface /app/dist ./web
+# "docker run --rm <image> setup | tar -xz" unpacks an installation. The release puts kredenz.tar.gz here
+# (.github/bundle.sh); a build from source has none, and .env.example only keeps this COPY from failing then.
+COPY .env.example kredenz.tar.g[z] ./setup/
+RUN printf '#!/bin/sh\nexec cat /app/setup/kredenz.tar.gz\n' > /usr/local/bin/setup && chmod 755 /usr/local/bin/setup
 ENV KREDENZ_WEB_DIR=/app/web
 RUN useradd --uid 10001 --create-home kredenz && mkdir -p /data && chown kredenz:kredenz /data
 USER kredenz

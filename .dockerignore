@@ -11,5 +11,7 @@
 !frontend/index.html
 !frontend/public/**
 !frontend/src/**
+!.env.example
+!kredenz.tar.gz
 **/__pycache__
 **/*.pyc

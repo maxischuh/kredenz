@@ -51,9 +51,12 @@ jobs:
       - name: Configure, start and back up the real containers
         run: |
           unset POSTGRES_PASSWORD
+          .github/bundle.sh example 0.0.0 "$RUNNER_TEMP/setup"
+          mv "$RUNNER_TEMP/setup/kredenz.tar.gz" .
           WEB_PORT=18080 KREDENZ_ADDRESS=http://127.0.0.1:18080 ./generate_config.sh < /dev/null
           docker compose up --build -d --wait --wait-timeout 300 || { docker compose logs; exit 1; }
           curl --fail --silent --show-error http://127.0.0.1:18080/api/v1/health/ready
           curl --fail --silent --show-error http://127.0.0.1:18080/ | grep -F '<title>'
+          docker compose run --rm --no-deps -T web setup | tar -tz | grep -x kredenz/docker-compose.yml
           ./backup.sh
           curl --fail --silent --show-error --retry 10 --retry-all-errors http://127.0.0.1:18080/api/v1/health/ready

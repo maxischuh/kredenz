@@ -22,31 +22,23 @@
 <body>
 <header class="wrap"><nav>
   <a class="brand" href="./"><img src="../mark.svg" width="32" height="34" alt="">KREDENZ</a>
-  <a href="./#week">Die Woche</a><a href="./#start">Loslegen</a><a href="https://github.com/maxischuh/kredenz/tree/main/docs">Dokumentation</a><a href="../hardware.html" lang="en" hreflang="en">English</a>
+  <a href="./#week">Die Woche</a><a href="./#hardware">Hardware</a><a href="./#start">Loslegen</a><a href="https://github.com/maxischuh/kredenz/tree/main/docs">Dokumentation</a><a href="../hardware.html" lang="en" hreflang="en">English</a>
 </nav></header>
 <main>
   <section class="wrap hardware">
-    <h1>Hardware für wenig Geld</h1><p class="lead">Kredenz ist klein. Der günstigste Server ist der Rechner, den du schon hast.</p>
-    <p>Es genügt ein Rechner mit 64-Bit-Prozessor (x86-64 oder ARM64), 1 GB Arbeitsspeicher und 8 GB freiem Speicherplatz, der an bleiben kann und auf dem Docker läuft. In unserem Test mit dem Demo-Haushalt und acht Anfragen gleichzeitig brauchten Kredenz und seine Datenbank zusammen weniger als 200 MB Arbeitsspeicher.</p>
-    <ol class="choices">
-      <li><h2>Nimm, was du hast</h2><p>Ein alter Laptop, ein Mini-PC oder ein NAS mit Docker kostet nichts. Läuft das Gerät ohnehin schon, merkst du Kredenz kaum auf der Stromrechnung.</p></li>
-      <li><h2>Kauf einen gebrauchten Thin Client</h2><p>Das ist unsere Empfehlung, wenn du etwas kaufen musst. Büros verkaufen diese kleinen, lautlosen Rechner in großer Zahl, Gehäuse und Speicher sind schon dabei. Such nach einem <b>Fujitsu Futro S740</b> oder <b>Dell Wyse 5070</b> mit 4 GB Arbeitsspeicher, mindestens 16 GB Speicherplatz und <b>mitgeliefertem Netzteil</b>. Im Dezember 2026 begannen solche Angebote bei etwa 50 bis 60 €. Installiere darauf Debian und dann Docker.</p>
-        <ul class="parts"><li><a href="https://www.ebay.de/sch/i.html?_nkw=futro+s740+netzteil">Futro S740 bei eBay</a></li><li><a href="https://www.ebay.de/sch/i.html?_nkw=wyse+5070+netzteil">Wyse 5070 bei eBay</a></li></ul>
-        <p class="note">Das sind gewöhnliche Links. Wir verdienen daran nichts.</p></li>
-      <li><h2>Bau einen neuen Raspberry Pi</h2><p>Ein Raspberry Pi 4 mit 1 GB ist der kleinste neue Rechner, den wir empfehlen. Mit allen Teilen kostet er meist mehr als ein gebrauchter Thin Client. Installiere die 64-Bit-Version von Raspberry Pi OS Lite. Du brauchst außerdem ein Netzwerkkabel und eine Möglichkeit, die Speicherkarte zu beschreiben.</p>
-        <p class="disclosure"><b>Anzeige.</b> Die mit „Affiliate-Link“ markierten Links führen zu amazon.de. Kaufst du dort etwas, bekommen wir eine Provision. Für dich bleibt der Preis gleich. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.</p>
-        <ul class="parts">
-          <li><a href="https://www.amazon.de/dp/B09TTL7C69?tag=maxischuh-21" rel="sponsored nofollow">Raspberry Pi 4, 1 GB</a> <span class="ad">Anzeige · Affiliate-Link</span></li>
-          <li><a href="https://www.amazon.de/dp/B0BN4H4PWL?tag=maxischuh-21" rel="sponsored nofollow">Offizielles Netzteil, USB-C, 15 W</a> <span class="ad">Anzeige · Affiliate-Link</span></li>
-          <li><a href="https://www.amazon.de/dp/B07P3D6Y5B?tag=maxischuh-21" rel="sponsored nofollow">Speicherkarte für dauerndes Schreiben, 64 GB</a> <span class="ad">Anzeige · Affiliate-Link</span></li>
-          <li><a href="https://www.amazon.de/dp/B07WCKLFLP?tag=maxischuh-21" rel="sponsored nofollow">Offizielles Gehäuse</a> <span class="ad">Anzeige · Affiliate-Link</span></li>
-        </ul></li>
-    </ol>
-    <h2>Gut zu wissen</h2>
-    <p>Thin Clients und der Raspberry Pi 4 brauchen im Leerlauf etwa 3 bis 5 Watt, das sind 25 bis 45 kWh im Jahr. Speicherkarten nutzen sich ab, bewahre deshalb <a href="https://github.com/maxischuh/kredenz/blob/main/docs/OPERATIONS.md#back-up">Sicherungen</a> auf einem anderen Gerät auf. Wir haben Kredenz auf den genannten Modellen nicht selbst ausprobiert.</p>
+    <h1>Hardware für wenig Geld</h1><p class="lead">64-Bit-Prozessor, 1 GB Arbeitsspeicher, 8 GB freier Speicherplatz, Docker. Mehr braucht Kredenz nicht.</p>
+    <h2>Neu: Raspberry Pi 4</h2>
+    <p>Klein, lautlos, etwa 3 Watt. Installiere Raspberry Pi OS Lite (64 Bit). Du brauchst außerdem ein Netzwerkkabel und einen Kartenleser.</p>
+    <ul class="parts"><li><a href="https://www.amazon.de/dp/B09TTL7C69?tag=maxischuh-21" rel="sponsored nofollow">Raspberry Pi 4, 1 GB</a> <small>(Affiliate-Link)</small></li><li><a href="https://www.amazon.de/dp/B0BN4H4PWL?tag=maxischuh-21" rel="sponsored nofollow">Netzteil</a> <small>(Affiliate-Link)</small></li><li><a href="https://www.amazon.de/dp/B07P3D6Y5B?tag=maxischuh-21" rel="sponsored nofollow">Speicherkarte, 64 GB</a> <small>(Affiliate-Link)</small></li><li><a href="https://www.amazon.de/dp/B07WCKLFLP?tag=maxischuh-21" rel="sponsored nofollow">Gehäuse</a> <small>(Affiliate-Link)</small></li></ul>
+    <h2>Am günstigsten: ein gebrauchter Thin Client</h2>
+    <p>Kleine Bürorechner mit Gehäuse und Speicher, ab etwa 50 € (Dezember 2026). Nimm einen mit 4&nbsp;GB Arbeitsspeicher und Netzteil und installiere Debian.</p>
+    <ul class="parts"><li><a href="https://www.ebay.de/sch/i.html?_nkw=futro+s740+netzteil">Fujitsu Futro S740 bei eBay</a></li><li><a href="https://www.ebay.de/sch/i.html?_nkw=wyse+5070+netzteil">Dell Wyse 5070 bei eBay</a></li></ul>
+    <h2>Kostenlos: was du schon hast</h2>
+    <p>Ein alter Laptop, ein Mini-PC oder ein NAS, auf dem Docker läuft.</p>
+    <p class="note">Grundlage ist ein Speichertest mit dem Demo-Haushalt. Die Modelle haben wir nicht selbst ausprobiert. Bewahre <a href="https://github.com/maxischuh/kredenz/blob/main/docs/OPERATIONS.md#back-up">Sicherungen</a> auf einem anderen Gerät auf.</p>
     <p class="actions"><a href="./#start">Kredenz installieren</a></p>
   </section>
 </main>
-<footer><div class="wrap"><ul><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/FEATURES.md">Funktionen</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/CONCEPTS.md">Konzepte</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/OPERATIONS.md">Betrieb</a></li><li><a href="hardware.html">Hardware</a></li><li><a href="https://github.com/maxischuh/kredenz/releases">Versionen</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/LICENSE">AGPL-3.0-Lizenz</a></li></ul><p>Diese Seite lädt nichts von anderen Servern und setzt keine Cookies.</p><p class="version"><a href="https://github.com/maxischuh/kredenz/releases">Version 0.1.0</a> <i class="beta" lang="el" title="Beta">β</i></p></div></footer>
+<footer><div class="wrap"><ul><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/FEATURES.md">Funktionen</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/CONCEPTS.md">Konzepte</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/docs/OPERATIONS.md">Betrieb</a></li><li><a href="hardware.html">Hardware</a></li><li><a href="https://github.com/maxischuh/kredenz/releases">Versionen</a></li><li><a href="https://github.com/maxischuh/kredenz/blob/main/LICENSE">AGPL-3.0-Lizenz</a></li><li><a href="impressum.html">Impressum und Datenschutz</a></li></ul><p>Diese Seite lädt nichts von anderen Servern und setzt keine Cookies.</p><p>Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.</p><p class="version"><a href="https://github.com/maxischuh/kredenz/releases">Version 0.1.0</a> <i class="beta" lang="el" title="Beta">β</i></p></div></footer>
 </body>
 </html>

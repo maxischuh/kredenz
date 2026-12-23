@@ -3,8 +3,11 @@
 #   ./update.sh            newest release
 #   ./update.sh --check    only say whether there is one
 #   ./update.sh 0.2.0      a certain release
+# Needs only Docker: the image asks GitHub for the newest release, and every image carries its own release files.
 # Your own Compose changes belong in docker-compose.override.yml; docker-compose.yml is replaced.
 set -eu
+# Synology keeps Docker here, outside the usual path.
+PATH=$PATH:/usr/local/bin
 
 repository=${KREDENZ_REPOSITORY:-https://github.com/maxischuh/kredenz}
 releases=${KREDENZ_RELEASES:-https://api.github.com/repos/maxischuh/kredenz/releases}
@@ -29,7 +32,8 @@ newer() {
 main() {
   cd "$(dirname "$0")"
   [ -f .env ] || fail "No .env here. Run this in the folder of your Kredenz installation."
-  current=$(sed -n 's|^ *image: *[^ ]*/kredenz:\([^ ]*\) *$|\1|p' docker-compose.yml | head -n 1)
+  image=$(sed -n 's|^ *image: *\([^ ]*/kredenz:[^ ]*\) *$|\1|p' docker-compose.yml | head -n 1)
+  current=${image##*:}
   [ -n "$current" ] || fail "This installation is built from source. Update it with: git pull && ./backup.sh && docker compose up --build -d --remove-orphans"
 
   check=false wanted=
@@ -39,11 +43,11 @@ main() {
     *) wanted=${1:-}; wanted=${wanted#v} ;;
   esac
   if [ -z "$wanted" ]; then
-    list=$(curl -fsSL "$releases") || fail "Could not ask GitHub for the newest release."
+    list=$(docker run --rm "$image" /app/.venv/bin/python -c 'import json, sys, urllib.request; sys.tracebacklimit = 0; print(*(release["tag_name"] for release in json.load(urllib.request.urlopen(sys.argv[1], timeout=30))), sep="\n")' "$releases") || fail "Could not ask GitHub for the newest release."
     # Betas are offered only to those who already run one.
     case $current in *-*) skip='^$' ;; *) skip='-' ;; esac
     wanted=$current
-    for version in $(printf '%s' "$list" | tr ',' '\n' | sed -n 's/.*"tag_name": *"v\([0-9][0-9A-Za-z.-]*\)".*/\1/p' | grep -v -e "$skip"); do
+    for version in $(printf '%s\n' "$list" | sed -n 's/^v\([0-9][0-9A-Za-z.-]*\)$/\1/p' | grep -v -e "$skip"); do
       wanted=$(newer "$wanted" "$version")
     done
   fi
@@ -58,8 +62,12 @@ main() {
   mkdir "$new"
   trap 'rm -rf "$new"' EXIT
   trap 'exit 130' INT TERM
-  curl -fsSL -o "$new/kredenz.tar.gz" "$repository/releases/download/v$wanted/kredenz.tar.gz" || fail "Could not download Kredenz $wanted. Nothing was changed."
-  tar -xzf "$new/kredenz.tar.gz" -C "$new"
+  docker pull --quiet "${image%:*}:$wanted" >/dev/null || fail "Could not download Kredenz $wanted. Nothing was changed."
+  # Copied, not streamed: on some servers the end of a stream gets lost.
+  container=$(docker create "${image%:*}:$wanted")
+  docker cp "$container:/app/setup/kredenz.tar.gz" "$new/" >/dev/null || { docker rm "$container" >/dev/null; fail "Kredenz $wanted has no setup files. Nothing was changed."; }
+  docker rm "$container" >/dev/null
+  tar -xzof "$new/kredenz.tar.gz" -C "$new"
   new_files=$new/kredenz
   # Download everything first, so Kredenz pauses only briefly.
   docker compose --project-directory . --env-file .env -f "$new_files/docker-compose.yml" pull --quiet || fail "Could not download the images. Nothing was changed."

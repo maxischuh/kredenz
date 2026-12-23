@@ -1,6 +1,6 @@
 [project]
 name = "kredenz-api"
-version = "0.1.0b2"
+version = "0.1.0b3"
 license = "AGPL-3.0-only"
 requires-python = ">=3.12,<3.13"
 dependencies = [

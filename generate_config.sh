@@ -2,6 +2,8 @@
 # Writes .env: asks for the address and the port and creates a random database password.
 # Without a terminal the suggested values are used; WEB_PORT and KREDENZ_ADDRESS answer in advance.
 set -eu
+# Synology keeps Docker here, outside the usual path.
+PATH=$PATH:/usr/local/bin
 cd "$(dirname "$0")"
 
 fail() { echo "$*" >&2; exit 1; }
@@ -65,6 +67,8 @@ sed -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$password|" \
     -e "s|^KREDENZ_ALLOWED_ORIGINS=.*|KREDENZ_ALLOWED_ORIGINS=[$origins]|" \
     -e "s|^KREDENZ_COOKIE_SECURE=.*|KREDENZ_COOKIE_SECURE=$secure|" .env.example > .env.new
 mv .env.new .env
+# Shared folders on a Synology ignore umask.
+chmod 600 .env
 
 echo "Wrote .env. Start Kredenz with: docker compose up -d"
 echo "Then open $scheme://$host"

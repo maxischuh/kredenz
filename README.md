@@ -16,12 +16,12 @@ Kredenz runs on your own server and works with the recipes you already have in [
 
 ## Start
 
-You need a computer that stays on, with Docker and Compose. An old laptop or a used mini computer is enough: see [hardware for little money](https://maxischuh.github.io/kredenz/hardware.html) (that page contains marked affiliate links).
+You need a computer that stays on, with Docker and Compose. An old laptop or a used mini computer is enough: see [hardware for little money](https://maxischuh.github.io/kredenz/hardware.html).
 
-1. Get Kredenz:
+1. Get the setup files. They come out of the [Kredenz image](https://hub.docker.com/r/maxischuh/kredenz) itself, for x86-64 or ARM64:
 
    ```sh
-   curl -fL https://github.com/maxischuh/kredenz/releases/download/v0.1.0-beta.2/kredenz.tar.gz | tar -xz
+   docker run --rm maxischuh/kredenz:0.1.0-beta.3 setup | tar -xz
    cd kredenz
    ```
 
@@ -31,7 +31,7 @@ You need a computer that stays on, with Docker and Compose. An old laptop or a u
    ./generate_config.sh
    ```
 
-3. Start it. Docker downloads the [Kredenz image](https://hub.docker.com/r/maxischuh/kredenz) for x86-64 or ARM64, and PostgreSQL:
+3. Start it. Docker also downloads PostgreSQL:
 
    ```sh
    docker compose up -d

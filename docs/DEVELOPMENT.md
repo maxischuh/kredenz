@@ -169,14 +169,14 @@ Optional CP-SAT scheduling: the portable reference scheduler remains the default
 
 Versions follow [Semantic Versioning](https://semver.org); a beta is written `0.1.0-beta.1`.
 
-1. Set the new version in `frontend/package.json` (`npm version --no-git-tag-version`), `backend/app/main.py` and `backend/pyproject.toml` (Python writes it `0.1.0b1`). Regenerate `backend/openapi.json` and both lock files. Point the download address in `README.md` and both website pages at the new version; the workflow checks this.
+1. Set the new version in `frontend/package.json` (`npm version --no-git-tag-version`), `backend/app/main.py` and `backend/pyproject.toml` (Python writes it `0.1.0b1`). Regenerate `backend/openapi.json` and both lock files. Point the install command in `README.md` and both website pages at the new version; the workflow checks this.
 2. Add a section to [CHANGELOG.md](../CHANGELOG.md) whose heading is exactly the version.
 3. Commit to `main`, then immediately tag that commit, because the README and the website already point at the new release. Name the tag `v<version>` and push the tag.
 
 The release workflow checks that the versions match, runs all tests, builds the image for amd64 and arm64 and creates the GitHub release. Running it by hand on a branch builds everything and publishes nothing.
 
-The image goes to Docker Hub as `kredenz` when the repository has the variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`, an access token with read, write and delete permission. The release then also contains `kredenz.tar.gz` for new installations and for `update.sh`; `.github/bundle.sh` collects it. Without them the release is created from source only. To publish the image for an existing release later, set both and run the workflow again on its tag.
+The image goes to Docker Hub as `kredenz` when the repository has the variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`, an access token with read, write and delete permission. `.github/bundle.sh` collects the setup files in `kredenz.tar.gz`. They go into the image, where `setup` prints them for new installations and `update.sh`, and into the release. Without them the release is created from source only. To publish the image for an existing release later, set both and run the workflow again on its tag.
 
 After each release the README also replaces the page on Docker Hub, with links made absolute by `.github/dockerhub-readme.sh`; the token needs its delete permission only for this. To refresh the page without a release, run the workflow “Docker Hub page” by hand.
 
-The website in `site/` is plain HTML and is published by the pages workflow when it changes on `main`.
+The website in `site/` is plain HTML and is published by the pages workflow when it changes on `main`. The address in the legal notice comes from the repository secrets `IMPRINT_STREET`, `IMPRINT_TOWN` and `IMPRINT_EMAIL`; without them nothing is published.
