@@ -63,6 +63,16 @@ h3{font:600 1.65rem/1.1 "EB Garamond",Georgia,serif;letter-spacing:-.012em}
 pre{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1.3em 1.4em;overflow-x:auto;font:400 .95rem/1.75 ui-monospace,SFMono-Regular,Menlo,monospace}
 pre span{color:var(--quiet)}
 .warning{background:var(--field);border-radius:16px;padding:1em 1.2em}
+.hardware h1{font:600 clamp(2.4rem,5.4vw,3.9rem)/1.04 "EB Garamond",Georgia,serif;letter-spacing:-.02em;text-wrap:balance}
+.hardware p{margin-top:.8em;max-width:38em}.hardware h2{font-size:clamp(1.7rem,3vw,2.1rem)}
+.choices{margin:clamp(28px,4vw,48px) 0;padding:0;list-style:none;counter-reset:choice}
+.choices>li{border-top:1px solid var(--line);padding-block:1.3em 1.6em;counter-increment:choice}
+.choices h2::before{content:counter(choice) ". ";color:var(--link)}
+.parts{margin:.8em 0 0;padding:0;list-style:none;max-width:38em}
+.parts li{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--line)}
+.parts a{display:inline-flex;align-items:center;min-height:44px}
+.ad{font:600 .85rem/1.2 Figtree,sans-serif;padding:.35em .7em;margin-block:6px;border-radius:8px;background:var(--field)}
+.disclosure{background:var(--field);border-radius:16px;padding:1em 1.2em}.note{font-style:italic;color:var(--quiet)}
 footer{border-top:1px solid var(--line);padding-block:34px 44px;font:400 .95rem/1.6 Figtree,sans-serif;color:var(--quiet)}
 footer ul{display:flex;flex-wrap:wrap;gap:2px 24px;margin:0 0 14px;padding:0;list-style:none;color:var(--ink);font-weight:500}
 footer li a{display:inline-flex;align-items:center;min-height:44px}

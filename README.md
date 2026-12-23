@@ -16,7 +16,7 @@ Kredenz runs on your own server and works with the recipes you already have in [
 
 ## Start
 
-You need Docker with Compose.
+You need a computer that stays on, with Docker and Compose. An old laptop or a used mini computer is enough: see [hardware for little money](https://maxischuh.github.io/kredenz/hardware.html) (that page contains marked affiliate links).
 
 1. Get Kredenz:
 

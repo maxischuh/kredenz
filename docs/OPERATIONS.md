@@ -113,4 +113,4 @@ curl -si --http1.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebS
 
 ## Resource notes
 
-The Kredenz image (`python:3.12-slim` with the built interface, roughly 350 MB) and `postgres:16-alpine` run on ARM64 and x86-64. Check your server's architecture and available RAM before relying on the optional solver.
+The Kredenz image (`python:3.12-slim` with the built interface, roughly 350 MB) and `postgres:16-alpine` run on ARM64 and x86-64. With the demo household on ARM64, limited to 256 MB for `web` and 128 MB for `db`, eight parallel clients read recipes for 25 seconds without a failed request; memory peaked at about 121 MB and 62 MB. Large recipe imports were not measured. A server with 1 GB of memory is enough. Check your server's architecture and available RAM before relying on the optional solver.
