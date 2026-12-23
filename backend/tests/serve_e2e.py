@@ -80,6 +80,10 @@ def main():
                     create_household(db, 'Browserhaushalt X', 'browser-owner', 'Europe/Berlin', utc_now())
                     sync_household=create_household(db,'Synchronisierung Test','sync-de','Europe/Berlin',utc_now())
                     add_member(db,sync_household.id,'sync-en',utc_now())
+                    for login in ['steady-owner','steady-peer']:
+                        create_user(db,login,utc_now())
+                    steady_household=create_household(db,'Ruhige Liste Test','steady-owner','Europe/Berlin',utc_now())
+                    add_member(db,steady_household.id,'steady-peer',utc_now())
                     second = create_household(db, 'Browserhaushalt Y', 'browser-other', 'Europe/Berlin', utc_now())
                     add_member(db, second.id, 'browser-owner', utc_now())
                     add_member(db, second.id, 'language-owner', utc_now())

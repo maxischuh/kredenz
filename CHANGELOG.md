@@ -5,6 +5,8 @@
 - Installing and updating need nothing but Docker: the image carries its own setup files, and `update.sh` no longer uses `curl`.
 - Backups with many photos also work on a Synology, where the end of the archive could be lost. `backup.sh` noticed this and stopped, so `update.sh` did not update either.
 - On a Synology, backups and `.env` are readable only by their owner.
+- The shopping list stays still while it synchronizes, a tick no longer flips back for a moment, and it asks for a decision only if the item itself changed in the meantime, right at the item.
+- The start page, settings and administration use the width of a desktop window.
 
 Updating from 0.1.0-beta.2: run `./update.sh` as usual. On a Synology it first runs the old `backup.sh`, so replace that file with the one from this release, then run `sudo ./update.sh`.
 

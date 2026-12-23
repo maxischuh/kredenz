@@ -3,7 +3,8 @@ import type {components} from '../api/schema';
 import {ApiError,apiRequest} from '../api/client';
 import {useSession} from '../features/account/SessionContext';
 import {replay} from './replay';
-import {clearScope,pending,putPending,removeItem,removePending,saveSnapshot,snapshot,scopeKey,type Me,type Pending,type Shopping,type Snapshot,type Summary} from './storage';
+import {decide,seenItem,withAnswers} from './settle';
+import {clearScope,pending,putPending,removePending,replaceItem,saveSnapshot,snapshot,scopeKey,type Me,type Pending,type Shopping,type Snapshot,type Summary} from './storage';
 import {randomUUID} from '../uuid';
 
 type Item=components['schemas']['ShoppingItemView'];
@@ -13,24 +14,29 @@ export function useShoppingSync(server:Shopping|null,plans:Summary[]|null,onRefr
  const [cache,setCache]=useState<Snapshot>();const [rows,setRows]=useState<Pending[]>([]);const [error,setError]=useState<unknown>(null);
  const [connection,setConnection]=useState<'offline'|'connecting'|'online'|'syncing'>(navigator.onLine?'connecting':'offline');
  const current=useRef({onRefresh,me,selected});current.current={onRefresh,me,selected};
- const run=useRef<()=>Promise<void>>(async()=>{});const writing=useRef(new Set<string>());
+ const run=useRef<(asked?:boolean)=>Promise<void>>(async()=>{});const writing=useRef(new Map<string,Promise<void>>());
+ // Answers to own changes, shown until the shared list has caught up. The ref serves taps that follow at once.
+ const [answers,setAnswers]=useState<ReadonlyMap<string,Item>>(new Map());const latest=useRef(answers);
+ const answered=(item:Item)=>{if((latest.current.get(item.id)?.revision??0)>=item.revision)return;latest.current=new Map(latest.current).set(item.id,item);setAnswers(latest.current);};
+ const waiting=useRef(0);waiting.current=rows.length;
  useEffect(()=>{
   let active=true,busy=false,rerun=false,authLost=false;let socket:WebSocket|null=null;
   const valid=()=>active&&!authLost;
   const storageError=()=>{if(active)setError(new ApiError(0,'LOCAL_STORAGE_FAILED'));};
   const load=async()=>{try{const values=await pending(scope);if(active)setRows(values);}catch{storageError();}};
   void snapshot(scope).then(value=>{if(active)setCache(value);},storageError);void load();
-  async function connect(){
-   if(!valid())return;if(busy){rerun=true;return;}
+  // The regular refresh stays silent. Only a request by hand or a slow transfer is worth a changing label.
+  async function connect(asked?:unknown){
+   if(!valid())return;if(asked===true&&navigator.onLine)setConnection('syncing');if(busy){rerun=true;return;}
    if(!navigator.onLine){setConnection('offline');return;}
-   busy=true;setConnection('syncing');
+   busy=true;const slow=window.setTimeout(()=>{if(valid()&&waiting.current&&navigator.onLine)setConnection('syncing');},800);
    try{
     const identity=await apiRequest<Me>('/me');
     if(!valid())return;
     if(identity.user_id!==current.current.me!.user_id){authLost=true;void refresh().catch(()=>{});return;}
     if(!identity.households.some(h=>h.id===selected)){authLost=true;await clearScope(scope);void refresh();return;}
-    const transmit=()=>replay({read:()=>pending(scope),put:putPending,remove:removePending},async row=>{
-     try{return await apiRequest<Item>(`/households/${selected}/shopping-items/${row.itemId}`,{method:'PATCH',body:JSON.stringify({client_operation_id:row.client_operation_id,expected_revision:row.expected_revision,checked:row.checked})},identity.csrf_token);}
+    const transmit=()=>replay({read:()=>pending(scope),put:row=>putPending(row,row.status==='conflict'),remove:removePending},async row=>{
+     try{const result=await apiRequest<Item>(`/households/${selected}/shopping-items/${row.itemId}`,{method:'PATCH',body:JSON.stringify({client_operation_id:row.client_operation_id,expected_revision:row.expected_revision,checked:row.checked})},identity.csrf_token);if(valid())answered(result);return result;}
      catch(reason){if(reason instanceof ApiError&&reason.status===401){authLost=true;clear();}if(reason instanceof ApiError&&[403,404].includes(reason.status))void refresh().catch(()=>{});throw reason;}
     },valid);
     if(navigator.locks)await navigator.locks.request('kredenz-shopping:'+scope,{ifAvailable:true},async lock=>{if(lock&&valid())await transmit();});else await transmit();
@@ -46,7 +52,7 @@ export function useShoppingSync(server:Shopping|null,plans:Summary[]|null,onRefr
      opened.onerror=()=>{/* Retry with identity revalidation at the next interval. */};
     }
    }catch(reason){if(!valid())return;if(reason instanceof ApiError&&reason.status===401){authLost=true;clear();}else{setConnection(reason instanceof ApiError&&reason.status===0?'offline':'connecting');setError(reason);}}
-   finally{busy=false;if(rerun&&valid()){rerun=false;void connect();}}
+   finally{window.clearTimeout(slow);busy=false;if(rerun&&valid()){rerun=false;void connect();}}
   }
   run.current=connect;
   const changed=()=>{void load();void connect();};const offline=()=>{setConnection('offline');socket?.close();socket=null;};
@@ -56,26 +62,45 @@ export function useShoppingSync(server:Shopping|null,plans:Summary[]|null,onRefr
  },[scope]);
  useEffect(()=>{
   if(!server?.list_id||!plans)return;
-  const value={scope,value:server,plans,savedAt:new Date().toISOString()};setCache(value);
+  const value={scope,value:withAnswers(server,answers),plans,savedAt:new Date().toISOString()};setCache(value);
   void saveSnapshot(value).catch(()=>setError(new ApiError(0,'LOCAL_STORAGE_FAILED')));
- },[server,plans,scope]);
- async function enqueue(item:Item,checked:boolean){
-  if(writing.current.has(item.id))return;writing.current.add(item.id);setDrafts(previous=>new Map(previous).set(item.id,checked));
-  try{
-   const existing=(await pending(scope)).filter(row=>row.itemId===item.id);const last=existing.at(-1);
-   if(last?.checked===checked)return;
-   await putPending({scope,itemId:item.id,client_operation_id:randomUUID(),expected_revision:last?last.expected_revision+1:item.revision,checked,attempted:false,status:'queued'});
-   setRows(await pending(scope));void run.current();
-  }catch{setError(new ApiError(0,'LOCAL_STORAGE_FAILED'));}
-  finally{writing.current.delete(item.id);setDrafts(previous=>{const next=new Map(previous);next.delete(item.id);return next;});}
+ },[server,plans,scope,answers]);
+ const change=(item:Item,checked:boolean,before=item.checked,revision=item.revision):Pending=>({scope,itemId:item.id,client_operation_id:randomUUID(),expected_revision:revision,checked,attempted:false,status:'queued',seen:seenItem(item,before)});
+ // Each newly loaded list settles rejected choices that need no decision. Running only then, and
+ // not when the queue changes, keeps an outdated list from sending the same choice in circles.
+ useEffect(()=>{
+  if(!server)return;const list=server;
+  void (async()=>{
+   const items=new Map(list.sections.flatMap(section=>section.items).map(item=>[item.id,item]));const groups=new Map<string,Pending[]>();for(const row of await pending(scope))groups.set(row.itemId,[...groups.get(row.itemId)??[],row]);
+   for(const [id,group] of groups){
+    if(group[0].status!=='conflict')continue;const item=items.get(id);const decision=decide(group,item,list.stale);
+    if(decision==='drop')await replaceItem(scope,group);
+    else if(decision==='resend')await replaceItem(scope,group,change(item!,group.at(-1)!.checked));
+   }
+  })().catch(()=>setError(new ApiError(0,'LOCAL_STORAGE_FAILED')));
+ },[server,scope]);
+ /** Taps on one item are saved in order, so a quick second tap counts instead of being ignored. */
+ function enqueue(item:Item,checked:boolean){
+  setDrafts(previous=>new Map(previous).set(item.id,checked));
+  const saved=(writing.current.get(item.id)??Promise.resolve()).then(async()=>{
+   try{
+    const last=(await pending(scope)).filter(row=>row.itemId===item.id).at(-1);const answer=latest.current.get(item.id);const base=answer&&answer.revision>item.revision?answer:item;
+    if((last??base).checked===checked)return;
+    await putPending(change(base,checked,(last??base).checked,last?last.expected_revision+1:base.revision));
+    setRows(await pending(scope));void run.current();
+   }catch{setError(new ApiError(0,'LOCAL_STORAGE_FAILED'));}
+   finally{if(writing.current.get(item.id)===saved){writing.current.delete(item.id);setDrafts(previous=>{const next=new Map(previous);next.delete(item.id);return next;});}}
+  });
+  writing.current.set(item.id,saved);
  }
  async function resolve(itemId:string,keepLocal:boolean,currentItem?:Item){
   try{const values=(await pending(scope)).filter(row=>row.itemId===itemId);const desired=values.at(-1)?.checked;
-   await removeItem(scope,itemId);if(keepLocal&&currentItem&&desired!==undefined)await enqueue(currentItem,desired);else{setRows(await pending(scope));current.current.onRefresh();}
+   if(desired!==undefined)await replaceItem(scope,values,keepLocal&&currentItem&&currentItem.checked!==desired?change(currentItem,desired):undefined);
+   setRows(await pending(scope));if(keepLocal)void run.current();else current.current.onRefresh();
   }catch{setError(new ApiError(0,'LOCAL_STORAGE_FAILED'));}
  }
  const pendingByItem=new Map<string,Pending>();for(const row of rows)pendingByItem.set(row.itemId,row);
  const choices=new Map<string,boolean>();for(const row of rows)choices.set(row.itemId,row.checked);for(const [id,choice] of drafts)choices.set(id,choice);
  const conflicts=new Map<string,Pending>();for(const row of rows)if(row.status==='conflict')conflicts.set(row.itemId,row);
- return {cache,rows,pendingByItem,choices,conflicts,connection,error,enqueue,resolve,retry:()=>void run.current()};
+ return {cache,rows,pendingByItem,choices,conflicts,connection,error,enqueue,resolve,answers,retry:()=>void run.current(true)};
 }

@@ -3,7 +3,10 @@ import type {components} from '../api/schema';
 export type Me=components['schemas']['MeResult'];
 export type Shopping=components['schemas']['ShoppingView'];
 export type Summary=components['schemas']['PlanSummary'];
-export type Pending={sequence?:number;scope:string;itemId:string;client_operation_id:string;expected_revision:number;checked:boolean;attempted:boolean;status:'queued'|'conflict';error?:string;serverRevision?:number};
+export type Seen={label:string;unit:string;quantity:string;needed:string;checked:boolean};
+export type Pending={sequence?:number;scope:string;itemId:string;client_operation_id:string;expected_revision:number;checked:boolean;attempted:boolean;status:'queued'|'conflict';error?:string;serverRevision?:number;
+ /** Missing on changes saved by an earlier version. */
+ seen?:Seen};
 export type Snapshot={scope:string;value:Shopping;plans:Summary[];savedAt:string};
 const name='mise-private-v1';
 // Not a possible username: names are trimmed.
@@ -30,9 +33,22 @@ export function pending(scope?:string):Promise<Pending[]>{return transact(['queu
  const store=tx.objectStore('queue');const request=scope?store.index('scope').getAll(scope):store.getAll();request.onsuccess=()=>set(request.result as Pending[]);
 });}
 function authorize(scope:string){if(!allowedScopes.has(scope))throw new Error('Private storage identity is no longer active');}
-export async function putPending(value:Pending){authorize(value.scope);await transact<void>(['queue'],'readwrite',tx=>{tx.objectStore('queue').put(value);});changed();}
+/** Bookkeeping without `notify` never triggers another synchronization, so failures wait for the next interval. */
+export async function putPending(value:Pending,notify=true){authorize(value.scope);await transact<void>(['queue'],'readwrite',tx=>{tx.objectStore('queue').put(value);});if(notify)changed();}
 export async function removePending(sequence:number){await transact<void>(['queue'],'readwrite',tx=>{tx.objectStore('queue').delete(sequence);});changed();}
-export async function removeItem(scope:string,itemId:string){const rows=await pending(scope);await transact<void>(['queue'],'readwrite',tx=>{for(const row of rows)if(row.itemId===itemId)tx.objectStore('queue').delete(row.sequence!);});changed();}
+/**
+ * Replaces all waiting changes of an item in one step, or removes them without a replacement.
+ * Does nothing and reports false if they changed since they were read, here or in another tab.
+ */
+export async function replaceItem(scope:string,rows:Pending[],replacement?:Pending){
+ if(replacement)authorize(scope);const read=rows.map(row=>row.sequence).join();
+ const done=await transact<boolean>(['queue'],'readwrite',(tx,set)=>{const store=tx.objectStore('queue');const request=store.index('scope').getAll(scope);
+  request.onsuccess=()=>{const current=(request.result as Pending[]).filter(row=>row.itemId===rows[0].itemId);
+   if(current.map(row=>row.sequence).join()!==read){set(false);return;}
+   for(const row of current)store.delete(row.sequence!);if(replacement)store.put(replacement);set(true);};
+ });
+ if(done)changed();return done;
+}
 export function snapshot(scope:string):Promise<Snapshot|undefined>{return transact(['snapshots'],'readonly',(tx,set)=>{const request=tx.objectStore('snapshots').get(scope);request.onsuccess=()=>set(request.result);});}
 export async function saveSnapshot(value:Snapshot){authorize(value.scope);await transact<void>(['snapshots'],'readwrite',tx=>{tx.objectStore('snapshots').put(value);});}
 export async function rememberedSession(login:string|null):Promise<Me|undefined>{const expected=epoch;const me=await transact<Me|undefined>(['session'],'readonly',(tx,set)=>{const request=tx.objectStore('session').get(login??lastUser);request.onsuccess=()=>set(request.result);});if(me&&expected===epoch)allowedScopes=new Set(me.households.map(h=>scopeKey(me.user_id,h.id)));return expected===epoch?me:undefined;}

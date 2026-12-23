@@ -39,8 +39,9 @@ export function AccountView(){
   return <section className="account" aria-labelledby="account-title">
     <h2 id="account-title">{t('settings.title')}</h2>
     {error!==null&&<p role="alert">{errorText(error)}</p>}
-    <div className="group"><div className="settings-row"><span>{t('account.user')}</span><strong>{me!.login}</strong><button className="secondary" disabled={busy} onClick={()=>void leave()}>{t('account.switch')}</button></div>
+    <div className="settings-columns"><div className="group"><div className="settings-row"><span>{t('account.user')}</span><strong>{me!.login}</strong><button className="secondary" disabled={busy} onClick={()=>void leave()}>{t('account.switch')}</button></div>
     <AvatarSettings/></div>
+    <div>
     {unsent>0&&<p className="notice">{t('sync.unsentNotice',{count:unsent})}</p>}
     <div className="group"><div className="settings-row"><LanguagePicker/></div>
     {me!.households.length===0?<p>{t('account.noHousehold')}</p>:<>
@@ -52,5 +53,6 @@ export function AccountView(){
     </>}</div>
     <p className="muted">{t('account.linkHint')} <a href={personalLink}>{location.origin+personalLink}</a></p>
     <p><a href={destinationHref('admin')}>{t('admin.title')}</a></p>
+    </div></div>
   </section>;
 }

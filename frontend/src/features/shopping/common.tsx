@@ -30,10 +30,11 @@ export function useAction(){
 export function useRead<T>(path:string|null,version=0){
  const {clear,refresh}=useSession();const [data,setData]=useState<T|null>(null);const [error,setError]=useState<unknown>(null);const [loading,setLoading]=useState(!!path);const [loadedPath,setLoadedPath]=useState<string|null>(null);const previous=useRef(path);
  useEffect(()=>{
-  const controller=new AbortController();setError(null);
-  if(previous.current!==path){setData(null);previous.current=path;}
-  if(!path){setData(null);setLoading(false);return;}
-  setLoading(true);apiRequest<T>(path,{signal:controller.signal}).then(value=>{if(!controller.signal.aborted){setData(value);setLoadedPath(path);}},reason=>{
+  const controller=new AbortController();
+  if(previous.current!==path){setData(null);setError(null);previous.current=path;}
+  if(!path){setData(null);setError(null);setLoading(false);return;}
+  // A lasting error stays visible while reading again, instead of flickering with every refresh.
+  setLoading(true);apiRequest<T>(path,{signal:controller.signal}).then(value=>{if(!controller.signal.aborted){setData(value);setError(null);setLoadedPath(path);}},reason=>{
    if(controller.signal.aborted)return;setError(reason);if(reason instanceof ApiError&&reason.status===401)clear();if(reason instanceof ApiError&&reason.status===404)void refresh().catch(()=>{});
   }).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();
  },[path,version]);

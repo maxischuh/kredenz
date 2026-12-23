@@ -19,6 +19,10 @@ Send client_operation_id, item_id, expected_revision and desired end state. Send
 
 Check operation history before revision. Identical retries return the stored result. Reusing an ID with different content returns 409. On stale revision fetch current state, accept identical outcomes and surface conflicting edits. WebSockets only notify authorized households. Refresh the entire list after reconnect.
 
+Synchronizing never moves the list or takes a tick back. The answer to an own change stays visible until the loaded list has at least its revision. The regular refresh is silent; the label only changes for a request by hand or a slow transfer.
+
+Each waiting change stores what the person saw: name, unit, amount to buy, need and tick. After a rejection the client compares this with the next loaded list. If the shared tick already is the wanted one, it drops the change. If only the revision moved, for example after a recalculation, it sends the choice again as a new operation. If anything visible changed, the item is gone or the list needs recalculation, it asks at the item and never overwrites silently. The rules are in `frontend/src/offline/settle.ts`.
+
 ## Tests
 
 Peppers 300 + 200 + 250 g minus 150 g stock leave 600 g. Two 500 g packs leave 400 g. One litre plus 250 ml equals 1,250 ml. Two pieces without a weight stay separate. Replaying an offline operation twice changes revision once.

@@ -41,7 +41,7 @@ export function AdminView(){
     <h2 id="admin-title">{t('admin.title')}</h2>
     {error!==null&&<p role="alert" ref={alert}>{errorText(error)}</p>}
     {households===null||users===null||settings===null||demo===null?(error===null?<p role="status">{t('admin.loading')}</p>:<button onClick={()=>{setError(null);void load().catch(setError);}}>{t('actions.retry')}</button>):<>
-      <section aria-labelledby="admin-general"><h3 id="admin-general">{t('admin.general')}</h3>
+      <section className="admin-general" aria-labelledby="admin-general"><h3 id="admin-general">{t('admin.general')}</h3>
         <div className="admin-field"><label htmlFor="default-language">{t('admin.defaultLanguage')}</label><select id="default-language" aria-describedby="default-language-hint" value={settings.default_language} disabled={busy} onChange={event=>changeDefaultLanguage(event.target.value)}>{languageOptions}</select></div>
         <p id="default-language-hint" className="muted">{t('admin.defaultLanguageHint')}</p>
       </section>

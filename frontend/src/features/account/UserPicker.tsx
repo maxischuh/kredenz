@@ -24,12 +24,12 @@ export function UserPicker(){
   }
   if(loading)return <section className="account"><p role="status">{t('account.loading')}</p></section>;
   const failure=error??sessionError;
-  return <section className="account" aria-labelledby="picker-title">
+  return <section className="account user-picker" aria-labelledby="picker-title">
     <h2 id="picker-title">{t('account.who')}</h2>
-    {failure!==null&&<p role="alert">{errorText(failure)}</p>}
+    <div className="user-choice">{failure!==null&&<p role="alert">{errorText(failure)}</p>}
     {users===null?(error===null?<p role="status">{t('account.usersLoading')}</p>:<button onClick={()=>location.reload()}>{t('actions.retry')}</button>)
       :users.length===0?<p>{t('account.noUsers')}</p>
-      :<ul className="user-list">{users.map(user=><li key={user.user_id}><button className="secondary" disabled={busy} onClick={()=>void choose(user.login)}>{user.login}</button></li>)}</ul>}
+      :<ul className="user-list">{users.map(user=><li key={user.user_id}><button className="secondary" disabled={busy} onClick={()=>void choose(user.login)}>{user.login}</button></li>)}</ul>}</div>
     <div className="settings-row"><LanguagePicker/></div>
     <p><a href={destinationHref('admin')}>{t('admin.title')}</a></p>
   </section>;
