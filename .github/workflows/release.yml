@@ -111,3 +111,8 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "Kredenz $VERSION" --notes-file notes.md "$kind"
           fi
           if [ -d assets ]; then gh release upload "$GITHUB_REF_NAME" assets/* --clobber; fi
+  page:
+    needs: release
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    uses: ./.github/workflows/dockerhub.yml
+    secrets: inherit

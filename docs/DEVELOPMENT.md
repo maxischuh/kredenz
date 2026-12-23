@@ -175,6 +175,8 @@ Versions follow [Semantic Versioning](https://semver.org); a beta is written `0.
 
 The release workflow checks that the versions match, runs all tests, builds the image for amd64 and arm64 and creates the GitHub release. Running it by hand on a branch builds everything and publishes nothing.
 
-The image goes to Docker Hub as `kredenz` when the repository has the variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`, an access token with read and write permission. The release then also contains `kredenz.tar.gz` for new installations and for `update.sh`; `.github/bundle.sh` collects it. Without them the release is created from source only. To publish the image for an existing release later, set both and run the workflow again on its tag.
+The image goes to Docker Hub as `kredenz` when the repository has the variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`, an access token with read, write and delete permission. The release then also contains `kredenz.tar.gz` for new installations and for `update.sh`; `.github/bundle.sh` collects it. Without them the release is created from source only. To publish the image for an existing release later, set both and run the workflow again on its tag.
+
+After each release the README also replaces the page on Docker Hub, with links made absolute by `.github/dockerhub-readme.sh`; the token needs its delete permission only for this. To refresh the page without a release, run the workflow “Docker Hub page” by hand.
 
 The website in `site/` is plain HTML and is published by the pages workflow when it changes on `main`.

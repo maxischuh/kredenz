@@ -1,0 +1,27 @@
+# Copies README.md to the Docker Hub page. Runs after every release, or by hand.
+# DOCKERHUB_TOKEN must be allowed to read, write and delete; write alone may push images but not edit the page.
+name: Docker Hub page
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  page:
+    if: vars.DOCKERHUB_USERNAME != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Write the page
+        run: |
+          .github/dockerhub-readme.sh "$(jq -r .version frontend/package.json)" > page.md
+          test "$(wc -c < page.md)" -le 25000
+      - uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ vars.DOCKERHUB_USERNAME }}/kredenz
+          short-description: 'Meal planning for a household: vote on dishes, plan the week, shop once. On your own server.'
+          readme-filepath: page.md
