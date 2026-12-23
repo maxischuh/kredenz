@@ -60,7 +60,7 @@ Limits in .env.example are configurable bytes/counts. Defaults are 500 MiB uploa
 
 ## Mobile library
 
-Open your personal link; the library is the first view. Language, household and user are under settings (⚙). Expand “Import recipes”, choose a file and start the import. The progress display separates upload from processing; the report lists per-entry outcomes. Tap a recipe for original instructions, authorized photos and serving corrections. German input accepts a comma; English input accepts a point. Switching languages preserves the exact numerical draft. Reimporting preserves saved corrections; conflicting new source yields require review.
+Open your personal link; the library is the first view. Language, household and user are under settings (⚙). Expand “Import recipes” and paste the web address of a recipe, or choose a file and start the import. The progress display separates upload from processing; the report lists per-entry outcomes. Tap a recipe for original instructions, authorized photos and serving corrections. German input accepts a comma; English input accepts a point. Switching languages preserves the exact numerical draft. Reimporting preserves saved corrections; conflicting new source yields require review.
 
 Library/detail hash links support reload and browser back/forward. Their household IDs confer no authority: the server checks every request. Missing photos use a neutral placeholder; missing or ambiguous nutrients receive no invented score. The ⚙ control opens settings. The system-status disclosure opens live diagnostics.
 
@@ -148,7 +148,7 @@ npm run api:types
 
 ## Specifications
 
-[Purpose](PRODUCT.md) · [Features](FEATURES.md) · [Concepts](CONCEPTS.md) · [Design](DESIGN.md) · [Localization](I18N.md) · [Voting](MATCHING.md) · [Planning](OPTIMIZATION.md) · [Preparation](MEAL_PREP.md) · [Shopping](SHOPPING.md) · [Mela](MELA_IMPORT.md) · [Nutrition](NUTRITION.md) · [Architecture](ARCHITECTURE.md) · [Database](DATABASE.md) · [API](API.md)
+[Purpose](PRODUCT.md) · [Features](FEATURES.md) · [Concepts](CONCEPTS.md) · [Design](DESIGN.md) · [Localization](I18N.md) · [Voting](MATCHING.md) · [Planning](OPTIMIZATION.md) · [Preparation](MEAL_PREP.md) · [Shopping](SHOPPING.md) · [Mela](MELA_IMPORT.md) · [Web import](WEB_IMPORT.md) · [Nutrition](NUTRITION.md) · [Architecture](ARCHITECTURE.md) · [Database](DATABASE.md) · [API](API.md)
 
 ## Offline behaviour and optional solver
 

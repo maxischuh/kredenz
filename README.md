@@ -42,7 +42,7 @@ To build Kredenz from source instead, see [development](docs/DEVELOPMENT.md#comp
 
 1. Open **Administration**. Choose the default language, create your household, then add one user per person.
 2. Give everyone their personal link, such as `http://192.168.1.10:8080/?user=alex`.
-3. In the **Library**, choose **Import recipes** and upload your Mela export, or one of the [example files](examples/README.md) to look around first.
+3. In the **Library**, choose **Import recipes** and paste the web address of a recipe, upload your Mela export, or one of the [example files](examples/README.md) to look around first.
 4. On an iPhone, open your link in Safari and choose Share → Add to Home Screen.
 
 ## Every week

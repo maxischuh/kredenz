@@ -11,6 +11,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from PIL import Image
 from sqlalchemy.orm import Session
 import uvicorn
 
@@ -19,10 +20,25 @@ from app.core.config import Settings
 from app.core.database import create_database_engine
 from app.main import create_app
 from io import BytesIO
+from app.modules.imports.parser import ImportFailure
 from app.modules.imports.service import import_file
+from app.modules.imports.web_fetch import Download
 from app.modules.nutrition.models import FoodDataset,FoodEntry
 from app.modules.accounts.models import Installation
 from app.modules.accounts.service import create_user, create_household, add_member
+
+
+def synthetic_web(url, *, image=False):
+    """Stand in for the internet, so browser tests never leave this machine."""
+    if image:
+        photo = BytesIO()
+        Image.new('RGB', (640, 480), '#94ae83').save(photo, 'PNG')
+        return Download(url, 'image/png', photo.getvalue())
+    if 'recipes.example/linsen' not in url:
+        raise ImportFailure('RECIPE_NOT_FOUND')
+    recipe = {'@type': 'Recipe', 'name': 'Linsen aus dem Netz', 'image': '/linsen.png', 'recipeYield': '30 Stück', 'totalTime': 'PT30M',
+              'recipeIngredient': ['200 g rote Linsen'], 'recipeInstructions': [{'@type': 'HowToStep', 'text': 'Linsen garen.'}]}
+    return Download('https://recipes.example/linsen', 'text/html', ('<script type="application/ld+json">' + json.dumps(recipe) + '</script>').encode())
 
 
 def main():
@@ -59,7 +75,7 @@ def main():
                     db.add(dataset);db.flush()
                     for code,name,kcal,protein in [('TEST-A','Alpha',150,10),('TEST-B','Beta',200,30)]:
                         db.add(FoodEntry(dataset_id=dataset.id,source_key=code,name_de='Testzutat '+name,name_en='Synthetic ingredient '+name,kcal=Decimal(kcal),protein_g=Decimal(protein),provenance={},updated_at=utc_now()))
-                    for login in ['sync-de','sync-en','browser-owner','browser-member','browser-other','language-owner','language-other','library-de','library-en']:
+                    for login in ['sync-de','sync-en','browser-owner','browser-member','browser-other','language-owner','language-other','library-de','library-en','web-de','web-en']:
                         create_user(db, login, utc_now())
                     create_household(db, 'Browserhaushalt X', 'browser-owner', 'Europe/Berlin', utc_now())
                     sync_household=create_household(db,'Synchronisierung Test','sync-de','Europe/Berlin',utc_now())
@@ -76,6 +92,7 @@ def main():
                         create_user(db, 'offline-'+locale, utc_now())
                         create_household(db,'Offline Test '+locale,'offline-'+locale,'Europe/Berlin',utc_now())
                         create_household(db, 'Bibliothek Test '+locale, 'library-'+locale, 'Europe/Berlin', utc_now())
+                        create_household(db, 'Webimport Test '+locale, 'web-'+locale, 'Europe/Berlin', utc_now())
                         owner=create_user(db, 'discover-'+locale, utc_now())
                         peer=create_user(db, 'discover-peer-'+locale, utc_now())
                         peer.ui_language='en'
@@ -123,7 +140,9 @@ def main():
             lifecycle_file = os.environ.get('KREDENZ_E2E_LIFECYCLE_FILE')
             if lifecycle_file:
                 Path(lifecycle_file).write_text(json.dumps({'postgres_pid': int((path/'db/postmaster.pid').read_text().splitlines()[0]), 'directory': str(path)}))
-            uvicorn.run(create_app(settings), host='127.0.0.1', port=int(os.environ.get('KREDENZ_E2E_API_PORT', '8001')))
+            app = create_app(settings)
+            app.state.fetch = synthetic_web
+            uvicorn.run(app, host='127.0.0.1', port=int(os.environ.get('KREDENZ_E2E_API_PORT', '8001')))
         finally:
             if subprocess.run(control + ['status'], capture_output=True).returncode == 0:
                 subprocess.run(control + ['stop', '-m', 'fast'], check=True, capture_output=True)

@@ -1,17 +1,21 @@
+from contextlib import contextmanager
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from app.core.auth import MembershipContext, require_membership
+from app.core.auth import MembershipContext, require_membership, require_session
 from app.core.database import get_db
 from app.core.errors import ErrorResponse, fail
 from app.modules.imports.parser import ImportFailure
-from app.modules.imports.schemas import ImportReport
+from app.modules.imports.schemas import ImportReport, WebImport, WebImportResult
 from app.modules.imports.service import import_file
+from app.modules.imports.web_import import download_recipe, save_recipe
 
-router = APIRouter(prefix='/api/v1/households/{household_id}', responses={code:{'model':ErrorResponse} for code in (401,403,404,413,415,422,503)})
+router = APIRouter(prefix='/api/v1/households/{household_id}', responses={code:{'model':ErrorResponse} for code in (401,403,404,413,415,422,502,503)})
 
 
 @router.post('/imports', status_code=201, response_model=ImportReport, openapi_extra={
@@ -53,3 +57,28 @@ async def upload(request: Request, context: MembershipContext = Depends(require_
             fail(error.status,error.code,'Import rejected.',params=error.params)
     finally:
         await form.close()
+
+
+@contextmanager
+def _member(household_id: UUID, request: Request):
+    """Membership in a transaction of its own. It locks the household, so it must end before a download."""
+    with contextmanager(get_db)(request) as db:
+        yield db, require_membership(household_id, request, require_session(request, db), db)
+
+
+def _checked_member(household_id: UUID, request: Request) -> None:
+    with _member(household_id, request):
+        pass
+
+
+@router.post('/imports/url', status_code=201, response_model=WebImportResult, dependencies=[Depends(_checked_member)])
+def import_url(household_id: UUID, body: WebImport, request: Request):
+    """Import the recipe of one web page that a member asked for."""
+    state = request.app.state
+    try:
+        page = download_recipe(state.fetch, body.url)
+        # Membership may have ended during the download.
+        with _member(household_id, request) as (db, context):
+            return save_recipe(db, state.settings, household_id, context.membership.user_id, page, state.clock)
+    except ImportFailure as error:
+        fail(error.status, error.code, 'Import rejected.', params=error.params)

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a recipe by pasting the address of its web page.
+
 ## 0.1.0-beta.1
 
 First public beta.

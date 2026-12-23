@@ -2,6 +2,7 @@
 
 ## Recipes
 
+- Add a recipe by pasting the address of its web page, with photo, times, servings and nutrition where the page states them ([details](WEB_IMPORT.md)).
 - Import a `.melarecipe` or `.melarecipes` export. Repeating an import updates changed recipes and keeps your corrections ([details](MELA_IMPORT.md)).
 - Library with photos, ingredients, steps, a portion stepper and highlighted quantities and times.
 - Dish types (main, breakfast, snack, dessert, side, sauce, drink) and a sorting screen for unreviewed recipes.

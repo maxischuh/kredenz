@@ -20,6 +20,7 @@ Prefix /api/v1. H means /households/{household_id}. JSON uses snake_case, string
 | POST /admin/households/{id}/members | login. 201 membership_id. No session |
 | DELETE /admin/households/{id}/members/{id} | Ends membership. 204. No session |
 | POST H/imports | multipart file. 201 import_id, created, updated, unchanged, failed, warnings, errors |
+| POST H/imports/url | url. 201 recipe_id, title, result, warnings |
 | GET H/recipes | cursor and limit 1–100. 200 items, next_cursor and total |
 | GET H/recipes/{id} | 200 card plus groups, steps, source and warnings |
 | PATCH H/recipes/{id} | expected_revision and overrides. 200 effective view |
@@ -100,6 +101,8 @@ POST H/imports requires exactly one multipart field named file. Accept .melareci
 Success is 201 `{import_id,created,updated,unchanged,failed,warnings,errors}`. All counts are integers. errors contains `{entry_index,code,severity,params}`; severity is error or warning, with warnings counted independently. Entry indices are one-based archive positions. A single recipe is entry 1. No source body, archive path or storage key appears in an error. Bad per-entry JSON contributes failed; unsafe/corrupt archives, unsupported whole-file types and global limits return an HTTP error before creating import or recipe rows.
 
 Identical recipe content remains unchanged. Reverting to a known version reactivates that version and counts updated. Duplicate IDs with differing content within one upload fail all entries for that ID while leaving unrelated valid entries importable. No omitted recipe is deleted. This phase exposes no unprotected original-file endpoint.
+
+POST H/imports/url accepts `{url}` (at most 2,000 characters, `https://` may be missing) and imports the recipe of that page ([rules](WEB_IMPORT.md)). result is created, updated or unchanged. Warnings are the codes of a file import plus PHOTO_UNAVAILABLE and MISSING_INSTRUCTIONS. Failures leave no import row: 422 INVALID_URL, PRIVATE_ADDRESS, PAGE_NOT_FOUND or RECIPE_NOT_FOUND, 502 PAGE_REFUSED or PAGE_UNREACHABLE, and 413 IMPORT_LIMIT with limit page_bytes. Membership is checked before the server contacts the page and again before saving; the household is not locked in between.
 
 ## Library effective views
 

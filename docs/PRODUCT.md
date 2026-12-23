@@ -2,7 +2,7 @@
 
 Deciding what to eat takes longer than cooking it, one person usually carries the whole decision, and the shopping trip happens before anyone knows what the week looks like. Kredenz turns that into a short weekly routine for a household: everyone votes on dishes, the winners fill the week and one shopping list comes out of it.
 
-Kredenz is self-hosted. Recipes, votes, plans and nutrition targets stay on your own server, and the app needs no cloud service or AI to run.
+Kredenz is self-hosted. Recipes, votes, plans and nutrition targets stay on your own server, and the app needs no cloud service or AI to run. It contacts a website only when someone pastes the address of a recipe.
 
 ## Who it is for
 

@@ -13,6 +13,7 @@ from app.core.clock import utc_now
 from app.core.errors import ErrorResponse
 from app.modules.accounts.routes import router
 from app.modules.imports.routes import router as import_router
+from app.modules.imports.web_fetch import fetch
 from app.modules.recipes.routes import router as recipe_router
 from app.modules.rounds.routes import router as round_router
 from app.modules.plans.routes import router as plan_router, needs_router, production_router
@@ -43,6 +44,7 @@ def create_app(settings: Settings | None = None, clock=utc_now) -> FastAPI:
     app.state.database_engine = engine
     app.state.settings = settings
     app.state.clock = clock
+    app.state.fetch = fetch
     app.include_router(router)
     app.include_router(import_router)
     app.include_router(recipe_router)

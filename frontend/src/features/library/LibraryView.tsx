@@ -16,6 +16,7 @@ import {RecipeNutritionEditor} from '../nutrition/RecipeNutritionEditor';
 import {NutritionSummary} from './NutritionSummary';
 import {TypeEditor} from './TypeEditor';
 import {TypeReview} from './TypeReview';
+import {WebImport} from './WebImport';
 import {dishTypes,type DishType} from './types';
 
 type Card=components['schemas']['RecipeCard'];
@@ -145,6 +146,8 @@ export function LibraryView({dataRevision=0}:{dataRevision?:number}) {
   return <section className="library-view" aria-labelledby="library-title">
     <div className="section-heading"><h2 id="library-title">{t('nav.library')}</h2><span className="recipe-count">{t('library.recipeCount',{count:total})}</span></div>
     <details className="import-panel"><summary><Icon name="upload" size={18}/>{t('import.title')}</summary>
+      <WebImport key={selected} root={prefix} csrf={me!.csrf_token} onImported={()=>setVersion(value=>value+1)} onOpen={recipe=>{listScroll.current=pageTop();navigate('library',selected,recipe);}} onFailure={authenticationFailure}/>
+      <h3>{t('import.fileTitle')}</h3>
       <p id="import-hint">{t('import.hint')}</p>
       <form onSubmit={upload}>
         <input hidden ref={fileInput} type="file" accept=".melarecipe,.melarecipes,.json" aria-label={t('import.choose')} onChange={event=>setFile(event.target.files?.[0]??null)}/>

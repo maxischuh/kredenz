@@ -18,3 +18,14 @@ class ImportReport(BaseModel):
     failed: int
     warnings: int
     errors: list[ImportMessage]
+
+
+class WebImport(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+class WebImportResult(BaseModel):
+    recipe_id: UUID
+    title: str
+    result: Literal['created','updated','unchanged']
+    warnings: list[str]
