@@ -18,3 +18,11 @@ export async function setLanguage(page:Page,language:string){
 }
 /** Kredenz has no skip links. axe takes hash routes below the fold for some, because the page scrolls inside .app-scroll. */
 export async function violations(page:Page){return (await new AxeBuilder({page}).disableRules(['skip-link']).analyze()).violations;}
+/** Sets what a household eats in a normal week, as administration does. */
+export async function setAmounts(page:Page,amounts:Record<string,number|string>){
+  const me=await (await page.request.get('/api/v1/me')).json();const path=`/api/v1/admin/households/${me.households[0].id}/week-needs`;
+  const {revision,members:_members,swipes:_swipes,...needs}=await (await page.request.get(path)).json();
+  const saved=await page.request.put(path,{headers:{origin:new URL(page.url()).origin},data:{...needs,...amounts,expected_revision:revision}});
+  expect(saved.status()).toBe(200);
+}
+export const fits=(page:Page)=>page.evaluate(()=>document.querySelector('.app-scroll')!.scrollWidth<=innerWidth);

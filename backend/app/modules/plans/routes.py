@@ -2,9 +2,11 @@ from uuid import UUID
 from fastapi import APIRouter,Depends,Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.core.auth import MembershipContext,require_membership
+from app.core.auth import MembershipContext,require_membership,require_origin
 from app.core.database import get_db
-from app.core.errors import ErrorResponse
+from app.core.errors import ErrorResponse,fail
+from app.modules.accounts.models import Household
+from app.modules.accounts.service import lock_household
 from app.modules.plans.models import Plan
 from app.modules.plans import filling,needs,service
 from app.modules.plans.schemas import NeedsBody,NeedsView,PlanCreate,PlanPatch,PlanConfirm,PlanSummary,PlanView,ProductionSummary,SharedPart
@@ -53,6 +55,21 @@ def read_needs(context:MembershipContext=Depends(require_membership),db:Session=
 @needs_router.put('',response_model=NeedsView)
 def save_needs(body:NeedsBody,request:Request,context:MembershipContext=Depends(require_membership),db:Session=Depends(get_db,scope='function')):
     return needs.save(db,context.household.id,body,request.app.state.clock())
+
+
+# Administration sets the amounts of every household and, like all of it, needs no user.
+admin_needs_router=APIRouter(prefix='/api/v1/admin/households/{household_id}/week-needs',responses={code:{'model':ErrorResponse} for code in (403,404,409,422,503)})
+
+
+@admin_needs_router.get('',response_model=NeedsView)
+def admin_read_needs(household_id:UUID,db:Session=Depends(get_db,scope='function')):
+    if db.get(Household,household_id) is None:fail(404,'NOT_FOUND','The household was not found.')
+    return needs.view(needs.read(db,household_id))
+
+
+@admin_needs_router.put('',response_model=NeedsView,dependencies=[Depends(require_origin)])
+def admin_save_needs(household_id:UUID,body:NeedsBody,request:Request,db:Session=Depends(get_db,scope='function')):
+    return needs.save(db,lock_household(db,household_id).id,body,request.app.state.clock())
 
 
 production_router=APIRouter(prefix='/api/v1/households/{household_id}/productions',responses={code:{'model':ErrorResponse} for code in (401,403,404,503)})

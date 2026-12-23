@@ -13,6 +13,10 @@ from test_import_parser import FIXTURE
 from test_accounts import client, NOW
 
 
+def own(view):
+    return {item['recipe']['id']:item['choice'] for item in view['own_choices']}
+
+
 def start(imports_api,members=None,week='2027-01-04'):
     _,engine,ids,_,a=imports_api
     upload(a,ids['x'],FIXTURE.read_bytes())
@@ -30,14 +34,17 @@ def test_private_votes_idempotency_undo_and_fresh_round(imports_api):
     _,engine,ids,app,a=imports_api
     path,rid,created=start(imports_api)
     b=client(app,'b');c=client(app,'c')
-    assert created['own_votes']=={} and created['progress']=={'cast':0,'total':2,'complete':False}
+    both=sorted([str(ids['ax']),str(ids['bx'])])
+    assert own(created)=={} and created['progress']=={'complete':False,'waiting_for':both}
+    assert created['status']=='vote' and created['queue'][0]['recipe']['id']==rid and created['queue'][0]['dish_type']=='main'
     vote_path=path+'/votes/'+rid
     first=a.put(vote_path,json={'choice':'no'})
     again=a.put(vote_path,json={'choice':'no'})
     assert first.status_code==200 and first.json()==again.json()
-    assert a.get(path).json()['own_votes']=={rid:'no'}
+    assert own(a.get(path).json())=={rid:'no'}
+    # Nobody else needs to look at a dish that is already out, and nobody is told why.
     other=b.get(path).json()
-    assert other['own_votes']=={} and other['progress']['cast']==1
+    assert own(other)=={} and other['queue']==[] and other['status']=='short' and other['more_available'] is False
     hidden=b.get(path+'/results').json()
     assert hidden['items']==[{'recipe_id':rid,'status':None,'score':None}]
     assert '"no"' not in b.get(path).text and 'rejected' not in b.get(path+'/results').text
@@ -48,18 +55,21 @@ def test_private_votes_idempotency_undo_and_fresh_round(imports_api):
     assert a.put(vote_path,json={'choice':'invalid'}).status_code==422
     assert a.delete(vote_path).status_code==204
     assert a.delete(vote_path).status_code==204
-    assert a.get(path).json()['progress']['cast']==0
+    assert a.get(path).json()['progress']['waiting_for']==both
     assert a.put(vote_path,json={'choice':'favorite'}).status_code==200
+    assert a.get(path).json()['status']=='waiting' and a.get(path).json()['progress']['waiting_for']==[str(ids['bx'])]
+    assert b.get(path).json()['groups'][0]['found']==[]
     assert b.put(vote_path,json={'choice':'yes'}).status_code==200
     final=b.get(path+'/results').json()
     assert final['items']==[{'recipe_id':rid,'status':'matched','score':'90'}]
-    assert b.get(path).json()['own_votes']=={rid:'yes'}
+    assert own(b.get(path).json())=={rid:'yes'}
+    assert [card['id'] for card in a.get(path).json()['groups'][0]['found']]==[rid]
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(Vote))==2
     new,_,fresh=start(imports_api,week='2027-01-11')
-    assert fresh['own_votes']=={} and fresh['progress']['cast']==0
+    assert own(fresh)=={}
     assert a.get(path.rsplit('/',1)[0]).status_code==200
-    assert a.get(new).json()['recipes'][0]['title']=='Testgericht mit Linsen'
+    assert a.get(new).json()['queue'][0]['recipe']['title']=='Testgericht mit Linsen'
 
 
 def test_open_membership_stale_changes_closure_and_pinned_versions(imports_api):
@@ -79,7 +89,7 @@ def test_open_membership_stale_changes_closure_and_pinned_versions(imports_api):
     assert b.put(path+'/votes/'+rid,json={'choice':'favorite'}).status_code==200
     raw=json.loads(FIXTURE.read_bytes());raw['title']='New title after round creation'
     upload(a,ids['x'],json.dumps(raw))
-    assert a.get(path).json()['recipes'][0]['title']=='Testgericht mit Linsen'
+    assert a.get(path).json()['own_choices'][0]['recipe']['title']=='Testgericht mit Linsen'
     assert a.get(path+'/recipes/'+rid).json()['title']=='Testgericht mit Linsen'
     assert a.get(path+'/recipes/'+str(uuid4())).status_code==404
     revision=a.get(path).json()['revision']
@@ -101,7 +111,7 @@ def test_departure_recomputes_open_round_and_validates_references(imports_api):
     assert a.get(path+'/results').json()['items'][0]['status']=='rejected'
     a.delete(f'/api/v1/admin/households/{ids["x"]}/members/{ids["bx"]}')
     assert a.get(path+'/results').json()['items'][0]['status']=='matched'
-    assert a.get(path).json()['progress']['total']==1
+    assert a.get(path).json()['membership_ids']==[str(ids['ax'])]
     rev=a.get(path).json()['revision']
     assert a.patch(path,json={'expected_revision':rev,'membership_ids':[str(ids['bx'])]}).status_code==404
     base=path.rsplit('/',1)[0]
@@ -116,7 +126,7 @@ def test_departure_recomputes_open_round_and_validates_references(imports_api):
     with Session(engine) as db:
         version=db.scalar(select(RecipeVersion).where(RecipeVersion.recipe_id==UUID(rid)))
         vid=version.id
-    for model,values in [(RoundMember,dict(round_id=UUID(manual['id']),membership_id=ids['ax'])),(RoundRecipe,dict(round_id=UUID(manual['id']),recipe_id=UUID(rid),version_id=vid)),(Vote,dict(round_id=UUID(manual['id']),recipe_id=UUID(rid),membership_id=ids['ax'],choice='yes'))]:
+    for model,values in [(RoundMember,dict(round_id=UUID(manual['id']),membership_id=ids['ax'])),(RoundRecipe,dict(round_id=UUID(manual['id']),recipe_id=UUID(rid),version_id=vid,dish_type='main',position=0)),(Vote,dict(round_id=UUID(manual['id']),recipe_id=UUID(rid),membership_id=ids['ax'],choice='yes'))]:
         with pytest.raises(IntegrityError),Session(engine) as db,db.begin():
             db.add(model(household_id=ids['y'],updated_at=NOW,**values));db.flush()
 
@@ -136,7 +146,7 @@ def test_no_partial_recipe_results_and_concurrent_duplicate_put(imports_api):
     assert all(response.status_code==200 for response in responses)
     assert responses[0].json()==responses[1].json()
     b=client(app,'b');assert b.put(second+'/votes/'+rid,json={'choice':'yes'}).status_code==200
-    assert a.get(second).json()['progress']=={'cast':2,'total':4,'complete':False}
+    assert a.get(second).json()['progress']['complete'] is False
     assert all(item['status'] is None and item['score'] is None for item in b.get(second+'/results').json()['items'])
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(Vote).where(Vote.round_id==UUID(created['id'])))==2

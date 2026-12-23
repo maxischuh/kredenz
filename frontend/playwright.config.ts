@@ -5,7 +5,7 @@ export default defineConfig({
   projects: [
     { name: 'status', testMatch: ['**/status.spec.ts', '**/brand.spec.ts'] },
     ...(process.env.KREDENZ_TEST_POSTGRES_BIN ? [{
-      name: 'account', testMatch: ['**/account.spec.ts', '**/avatar.spec.ts', '**/phone.spec.ts', '**/desktop.spec.ts', '**/language.spec.ts', '**/library.spec.ts', '**/web-import.spec.ts', '**/discover.spec.ts', '**/flow.spec.ts', '**/week.spec.ts', '**/nutrition.spec.ts', '**/shopping.spec.ts', '**/sync.spec.ts', '**/variants.spec.ts', '**/cooking.spec.ts', '**/loading.spec.ts', '**/lan.spec.ts'], use: { baseURL: 'http://127.0.0.1:4174' },
+      name: 'account', testMatch: ['**/account.spec.ts', '**/avatar.spec.ts', '**/phone.spec.ts', '**/desktop.spec.ts', '**/language.spec.ts', '**/library.spec.ts', '**/web-import.spec.ts', '**/discover.spec.ts', '**/flow.spec.ts', '**/demo.spec.ts', '**/week.spec.ts', '**/nutrition.spec.ts', '**/shopping.spec.ts', '**/sync.spec.ts', '**/variants.spec.ts', '**/cooking.spec.ts', '**/loading.spec.ts', '**/lan.spec.ts'], use: { baseURL: 'http://127.0.0.1:4174' },
     }] : []),
   ],
   use: { channel: process.env.KREDENZ_TEST_BROWSER_CHANNEL, baseURL: 'http://127.0.0.1:4173' },

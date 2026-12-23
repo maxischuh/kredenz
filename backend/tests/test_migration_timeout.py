@@ -23,6 +23,6 @@ def test_migrations_outlast_the_request_statement_timeout(pg_settings):
                 release.join()
             assert time.monotonic() - started >= 4
         with engine.connect() as connection:
-            assert connection.scalar(text('SELECT version_num FROM alembic_version')) == '0026'
+            assert connection.scalar(text('SELECT version_num FROM alembic_version')) == '0027'
     finally:
         engine.dispose()

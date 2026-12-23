@@ -5,6 +5,8 @@ import {destinationHref,userHref} from '../../navigation';
 import {errorText,setDefaultLanguage,useI18n} from '../../i18n';
 import {languageOptions} from '../../i18n/LanguagePicker';
 import {useSession} from '../account/SessionContext';
+import {DemoSettings,type Demo} from './DemoSettings';
+import {WeekAmounts} from './WeekAmounts';
 
 type Household=components['schemas']['AdminHousehold'];
 type User=components['schemas']['UserResult'];
@@ -13,13 +15,13 @@ type Settings=components['schemas']['InstallationSettings'];
 export function AdminView(){
   const {t}=useI18n();const {me,selected,refresh}=useSession();
   const [households,setHouseholds]=useState<Household[]|null>(null);const [users,setUsers]=useState<User[]|null>(null);
-  const [settings,setSettings]=useState<Settings|null>(null);
+  const [settings,setSettings]=useState<Settings|null>(null);const [demo,setDemo]=useState<Demo|null>(null);
   const [busy,setBusy]=useState(false);const [error,setError]=useState<unknown>(null);
   const [householdName,setHouseholdName]=useState('');const [timezone,setTimezone]=useState(()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin');
   const [login,setLogin]=useState('');const [target,setTarget]=useState('');
   const load=useCallback(async()=>{
-    const [nextHouseholds,nextUsers,nextSettings]=await Promise.all([apiRequest<Household[]>('/admin/households'),apiRequest<User[]>('/users'),apiRequest<Settings>('/settings')]);
-    setHouseholds(nextHouseholds);setUsers(nextUsers);setSettings(nextSettings);
+    const [nextHouseholds,nextUsers,nextSettings,nextDemo]=await Promise.all([apiRequest<Household[]>('/admin/households'),apiRequest<User[]>('/users'),apiRequest<Settings>('/settings'),apiRequest<Demo>('/admin/demo')]);
+    setHouseholds(nextHouseholds);setUsers(nextUsers.filter(user=>!user.demo));setSettings(nextSettings);setDemo(nextDemo);
   },[]);
   useEffect(()=>{void load().catch(setError);},[load]);
   // The forms are far below the message on a phone.
@@ -38,7 +40,7 @@ export function AdminView(){
   return <section className="account admin" aria-labelledby="admin-title">
     <h2 id="admin-title">{t('admin.title')}</h2>
     {error!==null&&<p role="alert" ref={alert}>{errorText(error)}</p>}
-    {households===null||users===null||settings===null?(error===null?<p role="status">{t('admin.loading')}</p>:<button onClick={()=>{setError(null);void load().catch(setError);}}>{t('actions.retry')}</button>):<>
+    {households===null||users===null||settings===null||demo===null?(error===null?<p role="status">{t('admin.loading')}</p>:<button onClick={()=>{setError(null);void load().catch(setError);}}>{t('actions.retry')}</button>):<>
       <section aria-labelledby="admin-general"><h3 id="admin-general">{t('admin.general')}</h3>
         <div className="admin-field"><label htmlFor="default-language">{t('admin.defaultLanguage')}</label><select id="default-language" aria-describedby="default-language-hint" value={settings.default_language} disabled={busy} onChange={event=>changeDefaultLanguage(event.target.value)}>{languageOptions}</select></div>
         <p id="default-language-hint" className="muted">{t('admin.defaultLanguageHint')}</p>
@@ -50,6 +52,7 @@ export function AdminView(){
           return <article key={household.id} className="admin-household" aria-labelledby={'household-'+household.id}><h4 id={'household-'+household.id}>{household.name}</h4><p className="muted">{household.timezone}</p>
             <ul>{household.members.map(member=><li key={member.membership_id}><span>{member.login}</span><button className="secondary" disabled={busy} aria-label={t('admin.removeMember',{login:member.login,household:household.name})} onClick={()=>void act(()=>apiRequest(`/admin/households/${household.id}/members/${member.membership_id}`,{method:'DELETE'}))}>{t('admin.remove')}</button></li>)}</ul>
             {outside.length>0&&<div className="admin-field"><label htmlFor={'add-'+household.id}>{t('admin.addMember')}</label><select id={'add-'+household.id} value="" disabled={busy} onChange={event=>{const name=event.target.value;void act(()=>post(`/admin/households/${household.id}/members`,{login:name}));}}><option value="">{t('admin.chooseUser')}</option>{outside.map(user=><option key={user.user_id} value={user.login}>{user.login}</option>)}</select></div>}
+            <WeekAmounts household={household.id} name={household.name}/>
           </article>;
         })}
         <form onSubmit={createHousehold}><h4>{t('admin.newHousehold')}</h4>
@@ -65,6 +68,7 @@ export function AdminView(){
           <div className="admin-field"><label htmlFor="user-household">{t('admin.userHousehold')}</label><select id="user-household" value={target} onChange={event=>setTarget(event.target.value)}><option value="">{t('admin.noHousehold')}</option>{households.map(household=><option key={household.id} value={household.id}>{household.name}</option>)}</select></div>
           <button disabled={busy}>{t('admin.createUser')}</button></form>
       </section>
+      <DemoSettings demo={demo} busy={busy} act={operation=>void act(operation)}/>
     </>}
     <p><a href={destinationHref(me?'account':'library',selected)}>{t('admin.back')}</a></p>
   </section>;

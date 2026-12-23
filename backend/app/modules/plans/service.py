@@ -6,8 +6,8 @@ from app.core.errors import fail
 from app.modules.accounts.models import Membership
 from app.modules.recipes.models import RecipeVersion, RecipeOverride
 from app.modules.recipes.nutrition import decimal_string
-from app.modules.rounds.models import Round, RoundRecipe, Vote
-from app.modules.rounds.service import round_data, voters
+from app.modules.rounds.models import Round, RoundRecipe
+from app.modules.rounds import service as rounds
 from app.modules.rounds.matching import evaluate
 from app.modules.plans import demand
 from app.modules.plans.models import Plan, PlannedMeal, MealDiner, Production, MealEvent
@@ -60,10 +60,10 @@ def calculate(db,plan):
             bases[str(version.id)]=effective_base(db,version)
     grouping={item.production_key:item for item in demand.production_demand([as_demand(db,meal) for meal in proposed],bases)}
     round_record=db.get(Round,plan.round_id) if plan.round_id else None
-    eligible=voters(db,round_record) if round_record else set()
-    round_complete=round_data(db,round_record)[3].complete if round_record else False
+    table=rounds.table(db,round_record) if round_record else None
+    eligible=table.voters if table else set()
+    round_complete=table.progress().complete if table else False
     round_recipes={entry.version_id:entry.recipe_id for entry in db.scalars(select(RoundRecipe).where(RoundRecipe.household_id==plan.household_id,RoundRecipe.round_id==plan.round_id))} if round_record else {}
-    votes=db.scalars(select(Vote).where(Vote.household_id==plan.household_id,Vote.round_id==plan.round_id)).all() if round_record else []
     conflicts=[];productions=[];delta={}
     for production_id in sorted(target_ids):
         production=db.get(Production,production_id)
@@ -80,13 +80,15 @@ def calculate(db,plan):
         status='manual'
         if round_record and item and production.recipe_version_id:
             recipe_id=round_recipes.get(production.recipe_version_id)
-            if recipe_id is None:
-                conflicts.append(PlanConflict(code='RECIPE_OUTSIDE_ROUND',production_id=production_id))
-            elif not round_complete:
+            choices=table.votes.get(recipe_id,{})
+            if recipe_id is None or (round_complete and evaluate(eligible,choices).status=='pending'):
+                # Nobody had to vote on this dish, so adding it by hand is a choice, not a contradiction.
+                conflicts.append(PlanConflict(code='RECIPE_OUTSIDE_ROUND',production_id=production_id,severity='warning'))
+            elif not round_complete and evaluate(eligible,choices).status!='matched':
                 status='pending'
                 conflicts.append(PlanConflict(code='ROUND_INCOMPLETE',production_id=production_id))
             else:
-                result=evaluate(voting_diners,{vote.membership_id:vote.choice for vote in votes if vote.recipe_id==recipe_id})
+                result=evaluate(voting_diners,choices)
                 status=result.status
                 if status in ('rejected','review','pending'):
                     conflicts.append(PlanConflict(code='MEAL_VOTE_CONFLICT',production_id=production_id,params={'status':status}))

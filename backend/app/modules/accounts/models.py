@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, LargeBinary, String, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, LargeBinary, String, UniqueConstraint, false, text
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.models import Base, RecordMixin as IdentityMixin
 
@@ -12,7 +12,10 @@ class User(IdentityMixin, Base):
     __tablename__ = 'users'
     login_normalized: Mapped[str] = mapped_column(String(200), unique=True)
     ui_language: Mapped[str] = mapped_column(String(2), default='en', server_default='en')
-    __table_args__ = (CheckConstraint("ui_language IN ('de', 'en')", name='user_ui_language'),)
+    # Set only for the two people of the demo household; the partner votes by itself.
+    demo: Mapped[str | None] = mapped_column(String(10), unique=True)
+    __table_args__ = (CheckConstraint("ui_language IN ('de', 'en')", name='user_ui_language'),
+                      CheckConstraint("demo IN ('person', 'partner')", name='user_demo_role'))
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -46,6 +49,9 @@ class Household(IdentityMixin, Base):
     __tablename__ = 'households'
     name: Mapped[str] = mapped_column(String(200))
     timezone: Mapped[str] = mapped_column(String(100), default='Europe/Berlin')
+    # At most one household is the disposable demo.
+    demo: Mapped[bool] = mapped_column(default=False, server_default=false())
+    __table_args__ = (Index('uq_household_demo', 'demo', unique=True, postgresql_where=text('demo')),)
 
 
 class Membership(IdentityMixin, Base):

@@ -3,7 +3,8 @@ import re
 from typing import Literal
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from app.modules.recipes.schemas import RecipeCard
+from app.modules.plans.schemas import NeedType, SwipeRange
+from app.modules.recipes.schemas import DishType, RecipeCard
 from app.modules.rounds.matching import Choice, Status
 
 
@@ -13,8 +14,9 @@ class StrictBody(BaseModel):
 
 class RoundCreate(StrictBody):
     week_start: date
-    membership_ids: list[UUID] = Field(max_length=1000)
-    recipe_ids: list[UUID] = Field(min_length=1,max_length=500)
+    # Without a choice everyone votes and Kredenz deals the recipes the week needs.
+    membership_ids: list[UUID] | None = Field(default=None,max_length=1000)
+    recipe_ids: list[UUID] | None = Field(default=None,min_length=1,max_length=500)
 
     @field_validator('week_start',mode='before')
     @classmethod
@@ -33,7 +35,7 @@ class RoundCreate(StrictBody):
     @field_validator('membership_ids','recipe_ids')
     @classmethod
     def unique_ids(cls,values):
-        if len(set(values))!=len(values):
+        if values is not None and len(set(values))!=len(values):
             raise ValueError('Duplicate IDs')
         return values
 
@@ -64,9 +66,9 @@ class VoteView(BaseModel):
 
 
 class Progress(BaseModel):
-    cast: int
-    total: int
+    """Complete means nobody has a card left, not that every card was voted on."""
     complete: bool
+    waiting_for: list[UUID]
 
 
 class RoundSummary(BaseModel):
@@ -76,12 +78,54 @@ class RoundSummary(BaseModel):
     state: Literal['draft','open','closed']
 
 
+class RoundGroup(BaseModel):
+    dish_type: NeedType
+    needed: int
+    # Agreed by everyone. Other results stay hidden until the vote is complete.
+    found: list[RecipeCard]
+
+
+class DealtCard(BaseModel):
+    dish_type: DishType
+    recipe: RecipeCard
+
+
+class OwnChoice(DealtCard):
+    choice: Choice
+
+
 class RoundView(RoundSummary):
     membership_ids: list[UUID]
-    recipes: list[RecipeCard]
-    own_votes: dict[str,Choice]
     eligible: bool
+    # vote: this person has cards. waiting: only others have. ready: the week is covered. short: the cards ran out.
+    status: Literal['vote','waiting','ready','short']
+    remaining: SwipeRange
+    queue: list[DealtCard]
+    groups: list[RoundGroup]
+    own_choices: list[OwnChoice]
     progress: Progress
+    more_available: bool
+
+
+class WeekGoal(BaseModel):
+    dish_type: NeedType
+    needed: int
+    available: int
+
+
+class WeekPlan(BaseModel):
+    id: UUID
+    state: Literal['draft','confirmed']
+
+
+class VotingWeek(BaseModel):
+    """Everything needed to say whether this week still asks for a decision."""
+    week_start: date
+    goals: list[WeekGoal]
+    swipes: SwipeRange
+    without_servings: int
+    plan: WeekPlan | None
+    round: RoundView | None
 
 
 class RecipeResult(BaseModel):
@@ -93,17 +137,3 @@ class RecipeResult(BaseModel):
 class RoundResults(BaseModel):
     progress: Progress
     items: list[RecipeResult]
-
-
-class DeckGroup(BaseModel):
-    dish_type: Literal['main','breakfast','snack','dessert']
-    needed: int
-    available: int
-    without_servings: int
-    recipes: list[RecipeCard]
-
-
-class DeckSuggestion(BaseModel):
-    week_start: date
-    seed: int
-    groups: list[DeckGroup]

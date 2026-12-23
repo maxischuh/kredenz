@@ -19,8 +19,9 @@ router = APIRouter(prefix='/api/v1', responses={status: {'model': ErrorResponse}
 
 @router.get('/users', response_model=list[UserResult])
 def users(db: Session = Depends(get_db, scope='function')):
-    rows = db.scalars(select(User).where(User.disabled_at.is_(None)).order_by(User.login_normalized))
-    return [UserResult(user_id=user.id, login=user.login_normalized) for user in rows]
+    # The demo partner votes by itself and is nobody to choose.
+    rows = db.scalars(select(User).where(User.disabled_at.is_(None), User.demo.is_distinct_from('partner')).order_by(User.login_normalized))
+    return [UserResult(user_id=user.id, login=user.login_normalized, demo=user.demo is not None) for user in rows]
 
 
 @router.get('/settings', response_model=InstallationSettings)
@@ -72,7 +73,7 @@ def me(session: LoginSession = Depends(require_session), db: Session = Depends(g
     ).order_by(Household.name, Household.id))
     return MeResult(user_id=user.id, login=user.login_normalized, csrf_token=session.csrf_token, ui_language=user.ui_language,
                     avatar=avatar_result(service.find_avatar(db, user.id)), households=[
-        HouseholdResult(id=household.id, name=household.name, timezone=household.timezone) for household in households
+        HouseholdResult(id=household.id, name=household.name, timezone=household.timezone, demo=household.demo) for household in households
     ])
 
 
@@ -131,7 +132,7 @@ def remove_avatar_picture(request: Request, session: LoginSession = Depends(requ
 @router.get('/admin/households', response_model=list[AdminHousehold])
 def admin_households(db: Session = Depends(get_db, scope='function')):
     return [AdminHousehold(id=household.id, name=household.name, timezone=household.timezone, members=active_members(db, household.id))
-            for household in db.scalars(select(Household).order_by(Household.name, Household.id)).all()]
+            for household in db.scalars(select(Household).where(Household.demo.is_(False)).order_by(Household.name, Household.id)).all()]
 
 
 @router.post('/admin/households', response_model=HouseholdResult, status_code=201, dependencies=[Depends(require_origin)])

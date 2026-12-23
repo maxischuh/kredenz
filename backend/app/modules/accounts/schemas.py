@@ -30,9 +30,11 @@ class SessionResult(BaseModel):
 class UserResult(BaseModel):
     user_id: UUID
     login: str
+    demo: bool = False
 
 
 class HouseholdResult(BaseModel):
+    demo: bool = False
     timezone: str
     id: UUID
     name: str

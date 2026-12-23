@@ -19,17 +19,21 @@ Prefix /api/v1. H means /households/{household_id}. JSON uses snake_case, string
 | POST /admin/users | login, optional household_id. 201 user_id, login. No session |
 | POST /admin/households/{id}/members | login. 201 membership_id. No session |
 | DELETE /admin/households/{id}/members/{id} | Ends membership. 204. No session |
+| GET, PUT /admin/households/{id}/week-needs | As H/week-needs. No session |
+| GET, POST, DELETE /admin/demo | 200/201 login and household_id, null without a demo. POST takes language and creates or resets it. DELETE ends it, 204. No session |
 | POST H/imports | multipart file. 201 import_id, created, updated, unchanged, failed, warnings, errors |
 | POST H/imports/url | url. 201 recipe_id, title, result, warnings |
 | GET H/recipes | cursor and limit 1–100. 200 items, next_cursor and total |
 | GET H/recipes/{id} | 200 card plus groups, steps, source and warnings |
 | PATCH H/recipes/{id} | expected_revision and overrides. 200 effective view |
 | GET H/media/{id} | Authorized image bytes. 404 for foreign ID |
-| POST H/rounds | week_start, membership_ids, recipe_ids. 201 id and revision |
+| GET H/rounds/week | week_start. 200 goals, swipes, plan and round of that week |
+| POST H/rounds | week_start, optional membership_ids and recipe_ids. 201 round |
+| POST H/rounds/{id}/more | Deals new recipes for what is missing. 200 round |
 | PATCH H/rounds/{id} | expected_revision, membership_ids. 200 updated open round |
 | PUT H/rounds/{id}/votes/{recipe_id} | choice yes, favorite, maybe or no. 200 own vote |
 | DELETE H/rounds/{id}/votes/{recipe_id} | 204 even for absent vote in open round |
-| GET H/rounds/{id}/results | 200 progress, status and aggregate score once complete |
+| GET H/rounds/{id}/results | 200 progress, matches at once, other results once complete |
 | POST H/plans | week_start and meals. 201 draft with revision |
 | PATCH H/plans/{id} | expected_revision, changed meals and locks. 200 draft and demand delta |
 | POST H/plans/{id}/confirm | expected_revision. 200 confirmed plan |
@@ -120,22 +124,34 @@ POST H/imports also accepts a `.json` file in the [`kredenz-recipes` format](MEL
 
 ## Voting rounds
 
-POST H/rounds accepts `{week_start,membership_ids,recipe_ids}` and creates an open round, returning a RoundView. week_start is a local Monday. IDs must be unique, members active in H and recipes unarchived in H. Empty membership_ids enables manual selection. At least one recipe is required. There is one round per household/week (409 ROUND_EXISTS for duplicates). Every inclusion pins the current source version.
+GET H/rounds/week?week_start=YYYY-MM-DD answers whether a week still needs a decision: `{week_start,goals:[{dish_type,needed,available}],swipes:{least,most},without_servings,plan,round}`. plan is `{id,state}` when the week is confirmed or a draft was filled from its round, otherwise null. round is a RoundView or null. A date other than a Monday gives 422.
 
-GET H/rounds lists summaries newest week first. GET H/rounds/{id} returns `{id,revision,week_start,state,membership_ids,recipes,own_votes,eligible,progress}`. recipes are pinned-version cards in a stable personal order; all voters receive the same recipe set. own_votes maps recipe ID to only the caller's choice. membership_ids are effective active participants, with the frozen snapshot retained after closure. progress is `{cast,total,complete}` across all included recipes. No response includes another member's vote row or choice. GET H/rounds/{id}/recipes/{recipe_id} returns the authorized pinned source detail using the library detail shape.
+POST H/rounds accepts `{week_start,membership_ids?,recipe_ids?}` and creates an open round, returning a RoundView. week_start is a local Monday. Without membership_ids every member votes; without recipe_ids Kredenz deals the recipes the week needs ([how](MATCHING.md#how-many-cards)). Given IDs must be unique, members active in H and recipes unarchived in H. Empty membership_ids enables manual selection. There is one round per household/week (409 ROUND_EXISTS for duplicates). A library without suitable recipes gives 409 NO_MORE_RECIPES. Every inclusion pins the current source version.
+
+GET H/rounds lists summaries newest week first. GET H/rounds/{id} returns `{id,revision,week_start,state,membership_ids,eligible,status,remaining,queue,groups,own_choices,progress,more_available}`:
+
+- status is `vote` while the caller has cards, `waiting` while only others have, `ready` when the week is covered and `short` when the cards ran out first.
+- remaining is `{least,most}`, the cards the caller may still see. queue holds the next three at most, each `{dish_type,recipe}` with a pinned-version card.
+- groups is `[{dish_type,needed,found}]`; found contains only dishes everyone agreed on.
+- own_choices is `[{dish_type,recipe,choice}]`, newest first, and only the caller's.
+- progress is `{complete,waiting_for}` with the membership IDs that still have cards.
+- membership_ids are effective active participants, with the frozen snapshot retained after closure.
+
+No response includes another member's vote row or choice. GET H/rounds/{id}/recipes/{recipe_id} returns the authorized pinned source detail using the library detail shape.
+
+POST H/rounds/{id}/more adds unseen recipes for the types that are still missing and returns the RoundView. It changes nothing while cards are left or nothing is missing. Without further recipes it gives 409 NO_MORE_RECIPES.
 
 PATCH H/rounds/{id} replaces the eligible membership set using expected_revision. It works only while open. Historical inactive round_members and votes remain stored but stop contributing. Ended household memberships stop contributing immediately to open rounds; rejoining creates a distinct membership. New rounds contain no copied votes.
 
 PUT H/rounds/{id}/votes/{recipe_id} accepts only `{choice}` where choice is yes, favorite, maybe or no. Only an eligible caller can write their own vote. Repeating the same choice returns the same vote revision without inserting another row. Success is `{recipe_id,choice,revision}`. DELETE returns 204 even when the caller's vote is already absent in an open round. It does not erase another user's vote.
 
-GET H/rounds/{id}/results returns `{progress,items:[{recipe_id,status,score}]}`. Both status and score are null until the entire round is complete. Thereafter use manual/rejected/pending/review/matched and a decimal string score only for matched. The pure evaluation prioritizes no over missing votes, but incomplete results do not reveal that veto. Ranking averages 100 per favorite and 80 per yes over unique eligible profiles. Complete results place matched recipes first by descending score, with UUID tie-breaking.
+GET H/rounds/{id}/results returns `{progress,items:[{recipe_id,status,score}]}`. A match shows at once with a decimal string score. All other statuses are null until the round is complete, which means nobody has a card left. Then they are manual, rejected, pending or matched; rejected appears only if everyone judged the dish, because it would otherwise name who said no. Ranking averages 100 per favorite and 80 per yes over unique eligible profiles. Complete results place matched recipes first by descending score, with UUID tie-breaking.
 
 POST H/rounds/{id}/close accepts `{expected_revision}`. Any household member can close a complete open round. Closure snapshots effective participation, advances revision and returns RoundView. All later round/vote writes return 409 ROUND_CLOSED. Closing with missing votes gives 409 ROUND_INCOMPLETE; stale configuration or closure gives 409 STALE_REVISION. Open participant or actual vote changes advance the round revision. A language change never writes votes.
 
-### Suggested deck and filled week
+### Weekly amounts and filled week
 
-- GET H/rounds/suggestion?week_start=YYYY-MM-DD&seed=0 returns `{week_start,seed,groups:[{dish_type,needed,available,without_servings,recipes}]}`. The same seed returns the same deck. It stores nothing; POST H/rounds still receives explicit recipe_ids.
-- GET/PUT H/week-needs reads and saves `{expected_revision,lunch_portions,dinner_portions,mains,breakfasts,snacks,desserts}`. Revision 0 means defaults. Portions are decimal strings and may be "0"; a value equal to the number of members keeps following that number. Counts are 0–7.
+- GET/PUT H/week-needs reads and saves `{expected_revision,lunch_portions,dinner_portions,mains,sides,breakfasts,snacks,desserts}` and returns the resulting `swipes:{least,most}`. Revision 0 means defaults. Portions are decimal strings and may be "0"; a value equal to the number of members keeps following that number. Counts are 0–7.
 - POST H/rounds/{id}/plan creates a new draft from a complete round (201) and returns `{plan,gaps:[{dish_type,missing}]}`. For mains, missing counts days; otherwise dishes. Errors: 409 ROUND_INCOMPLETE, 409 NO_MATCHING_RECIPES.
 - GET H/plans/{id}/shared-parts returns `[{name,titles}]` for preparation that at least two dishes of the plan have in common.
 

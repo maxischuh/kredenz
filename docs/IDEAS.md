@@ -5,10 +5,9 @@ Not implemented. No order or commitment.
 ## Closer to hand
 
 - Screens for kitchen equipment, cook availability, recipe workflows and cooking release, which today exist only in the API.
-- Follow-up voting rounds within the same week, for example to decide the maybes.
 - Finishing actions queued offline beyond shopping ticks.
 - Optional authentication, so Kredenz can be reached from outside the home network.
-- A public demo with synthetic data.
+- A public demo server based on the built-in demo household.
 
 ## Planning
 

@@ -2573,10 +2573,10 @@
         }
       }
     },
-    "/api/v1/households/{household_id}/rounds/suggestion": {
+    "/api/v1/households/{household_id}/rounds/week": {
       "get": {
-        "summary": "Suggest",
-        "operationId": "suggest_api_v1_households__household_id__rounds_suggestion_get",
+        "summary": "Voting Week",
+        "operationId": "voting_week_api_v1_households__household_id__rounds_week_get",
         "parameters": [
           {
             "name": "household_id",
@@ -2597,17 +2597,105 @@
               "format": "date",
               "title": "Week Start"
             }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VotingWeek"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/households/{household_id}/rounds/{round_id}/more": {
+      "post": {
+        "summary": "More",
+        "operationId": "more_api_v1_households__household_id__rounds__round_id__more_post",
+        "parameters": [
+          {
+            "name": "round_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Round Id"
+            }
           },
           {
-            "name": "seed",
-            "in": "query",
-            "required": false,
+            "name": "household_id",
+            "in": "path",
+            "required": true,
             "schema": {
-              "type": "integer",
-              "maximum": 1000000,
-              "minimum": 0,
-              "default": 0,
-              "title": "Seed"
+              "type": "string",
+              "format": "uuid",
+              "title": "Household Id"
             }
           }
         ],
@@ -2617,7 +2705,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DeckSuggestion"
+                  "$ref": "#/components/schemas/RoundView"
                 }
               }
             }
@@ -4416,6 +4504,347 @@
               }
             },
             "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/households/{household_id}/week-needs": {
+      "get": {
+        "summary": "Admin Read Needs",
+        "operationId": "admin_read_needs_api_v1_admin_households__household_id__week_needs_get",
+        "parameters": [
+          {
+            "name": "household_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Household Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NeedsView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "put": {
+        "summary": "Admin Save Needs",
+        "operationId": "admin_save_needs_api_v1_admin_households__household_id__week_needs_put",
+        "parameters": [
+          {
+            "name": "household_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Household Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NeedsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NeedsView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/demo": {
+      "get": {
+        "summary": "Read Demo",
+        "operationId": "read_demo_api_v1_admin_demo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start Demo",
+        "operationId": "start_demo_api_v1_admin_demo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Stop Demo",
+        "operationId": "stop_demo_api_v1_admin_demo_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -12433,6 +12862,11 @@
       },
       "AdminHousehold": {
         "properties": {
+          "demo": {
+            "type": "boolean",
+            "title": "Demo",
+            "default": false
+          },
           "timezone": {
             "type": "string",
             "title": "Timezone"
@@ -14213,7 +14647,7 @@
         ],
         "title": "CustomProfile"
       },
-      "DeckGroup": {
+      "DealtCard": {
         "properties": {
           "dish_type": {
             "type": "string",
@@ -14221,66 +14655,75 @@
               "main",
               "breakfast",
               "snack",
-              "dessert"
+              "dessert",
+              "side",
+              "sauce",
+              "drink"
             ],
             "title": "Dish Type"
           },
-          "needed": {
-            "type": "integer",
-            "title": "Needed"
-          },
-          "available": {
-            "type": "integer",
-            "title": "Available"
-          },
-          "without_servings": {
-            "type": "integer",
-            "title": "Without Servings"
-          },
-          "recipes": {
-            "items": {
-              "$ref": "#/components/schemas/RecipeCard"
-            },
-            "type": "array",
-            "title": "Recipes"
+          "recipe": {
+            "$ref": "#/components/schemas/RecipeCard"
           }
         },
         "type": "object",
         "required": [
           "dish_type",
-          "needed",
-          "available",
-          "without_servings",
-          "recipes"
+          "recipe"
         ],
-        "title": "DeckGroup"
+        "title": "DealtCard"
       },
-      "DeckSuggestion": {
+      "DemoStart": {
         "properties": {
-          "week_start": {
+          "language": {
             "type": "string",
-            "format": "date",
-            "title": "Week Start"
+            "enum": [
+              "de",
+              "en"
+            ],
+            "title": "Language"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "language"
+        ],
+        "title": "DemoStart"
+      },
+      "DemoView": {
+        "properties": {
+          "login": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login"
           },
-          "seed": {
-            "type": "integer",
-            "title": "Seed"
-          },
-          "groups": {
-            "items": {
-              "$ref": "#/components/schemas/DeckGroup"
-            },
-            "type": "array",
-            "title": "Groups"
+          "household_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Household Id"
           }
         },
         "type": "object",
         "required": [
-          "week_start",
-          "seed",
-          "groups"
+          "login",
+          "household_id"
         ],
-        "title": "DeckSuggestion"
+        "title": "DemoView",
+        "description": "Who to open and which household to set up while the demo exists."
       },
       "DinerInput": {
         "properties": {
@@ -14964,6 +15407,11 @@
       },
       "HouseholdResult": {
         "properties": {
+          "demo": {
+            "type": "boolean",
+            "title": "Demo",
+            "default": false
+          },
           "timezone": {
             "type": "string",
             "title": "Timezone"
@@ -16797,6 +17245,11 @@
             "type": "string",
             "title": "Login"
           },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo",
+            "default": false
+          },
           "membership_id": {
             "type": "string",
             "format": "uuid",
@@ -16932,6 +17385,12 @@
             "minimum": 0.0,
             "title": "Mains"
           },
+          "sides": {
+            "type": "integer",
+            "maximum": 7.0,
+            "minimum": 0.0,
+            "title": "Sides"
+          },
           "breakfasts": {
             "type": "integer",
             "maximum": 7.0,
@@ -16958,6 +17417,7 @@
           "lunch_portions",
           "dinner_portions",
           "mains",
+          "sides",
           "breakfasts",
           "snacks",
           "desserts"
@@ -16986,6 +17446,10 @@
             "type": "integer",
             "title": "Mains"
           },
+          "sides": {
+            "type": "integer",
+            "title": "Sides"
+          },
           "breakfasts": {
             "type": "integer",
             "title": "Breakfasts"
@@ -16997,6 +17461,9 @@
           "desserts": {
             "type": "integer",
             "title": "Desserts"
+          },
+          "swipes": {
+            "$ref": "#/components/schemas/SwipeRange"
           }
         },
         "type": "object",
@@ -17006,9 +17473,11 @@
           "lunch_portions",
           "dinner_portions",
           "mains",
+          "sides",
           "breakfasts",
           "snacks",
-          "desserts"
+          "desserts",
+          "swipes"
         ],
         "title": "NeedsView"
       },
@@ -17382,6 +17851,43 @@
           "consumed_quantity"
         ],
         "title": "OutcomeView"
+      },
+      "OwnChoice": {
+        "properties": {
+          "dish_type": {
+            "type": "string",
+            "enum": [
+              "main",
+              "breakfast",
+              "snack",
+              "dessert",
+              "side",
+              "sauce",
+              "drink"
+            ],
+            "title": "Dish Type"
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/RecipeCard"
+          },
+          "choice": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "favorite",
+              "maybe",
+              "no"
+            ],
+            "title": "Choice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dish_type",
+          "recipe",
+          "choice"
+        ],
+        "title": "OwnChoice"
       },
       "PerishabilityBody": {
         "properties": {
@@ -18913,26 +19419,26 @@
       },
       "Progress": {
         "properties": {
-          "cast": {
-            "type": "integer",
-            "title": "Cast"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          },
           "complete": {
             "type": "boolean",
             "title": "Complete"
+          },
+          "waiting_for": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Waiting For"
           }
         },
         "type": "object",
         "required": [
-          "cast",
-          "total",
-          "complete"
+          "complete",
+          "waiting_for"
         ],
-        "title": "Progress"
+        "title": "Progress",
+        "description": "Complete means nobody has a card left, not that every card was voted on."
       },
       "PurchaseDelta": {
         "properties": {
@@ -20287,33 +20793,78 @@
             "title": "Week Start"
           },
           "membership_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "maxItems": 1000,
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Membership Ids"
           },
           "recipe_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "maxItems": 500,
-            "minItems": 1,
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 500,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Recipe Ids"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "week_start",
-          "membership_ids",
-          "recipe_ids"
+          "week_start"
         ],
         "title": "RoundCreate"
+      },
+      "RoundGroup": {
+        "properties": {
+          "dish_type": {
+            "type": "string",
+            "enum": [
+              "main",
+              "side",
+              "breakfast",
+              "snack",
+              "dessert"
+            ],
+            "title": "Dish Type"
+          },
+          "needed": {
+            "type": "integer",
+            "title": "Needed"
+          },
+          "found": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeCard"
+            },
+            "type": "array",
+            "title": "Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dish_type",
+          "needed",
+          "found"
+        ],
+        "title": "RoundGroup"
       },
       "RoundPatch": {
         "properties": {
@@ -20428,32 +20979,50 @@
             "type": "array",
             "title": "Membership Ids"
           },
-          "recipes": {
-            "items": {
-              "$ref": "#/components/schemas/RecipeCard"
-            },
-            "type": "array",
-            "title": "Recipes"
-          },
-          "own_votes": {
-            "additionalProperties": {
-              "type": "string",
-              "enum": [
-                "yes",
-                "favorite",
-                "maybe",
-                "no"
-              ]
-            },
-            "type": "object",
-            "title": "Own Votes"
-          },
           "eligible": {
             "type": "boolean",
             "title": "Eligible"
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "vote",
+              "waiting",
+              "ready",
+              "short"
+            ],
+            "title": "Status"
+          },
+          "remaining": {
+            "$ref": "#/components/schemas/SwipeRange"
+          },
+          "queue": {
+            "items": {
+              "$ref": "#/components/schemas/DealtCard"
+            },
+            "type": "array",
+            "title": "Queue"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/RoundGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "own_choices": {
+            "items": {
+              "$ref": "#/components/schemas/OwnChoice"
+            },
+            "type": "array",
+            "title": "Own Choices"
+          },
           "progress": {
             "$ref": "#/components/schemas/Progress"
+          },
+          "more_available": {
+            "type": "boolean",
+            "title": "More Available"
           }
         },
         "type": "object",
@@ -20463,10 +21032,14 @@
           "week_start",
           "state",
           "membership_ids",
-          "recipes",
-          "own_votes",
           "eligible",
-          "progress"
+          "status",
+          "remaining",
+          "queue",
+          "groups",
+          "own_choices",
+          "progress",
+          "more_available"
         ],
         "title": "RoundView"
       },
@@ -21930,6 +22503,25 @@
         ],
         "title": "StoreView"
       },
+      "SwipeRange": {
+        "properties": {
+          "least": {
+            "type": "integer",
+            "title": "Least"
+          },
+          "most": {
+            "type": "integer",
+            "title": "Most"
+          }
+        },
+        "type": "object",
+        "required": [
+          "least",
+          "most"
+        ],
+        "title": "SwipeRange",
+        "description": "Fewest and most cards for one person."
+      },
       "TargetPatch": {
         "properties": {
           "expected_revision": {
@@ -22233,6 +22825,11 @@
           "login": {
             "type": "string",
             "title": "Login"
+          },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo",
+            "default": false
           }
         },
         "type": "object",
@@ -22736,6 +23333,60 @@
         ],
         "title": "VoteView"
       },
+      "VotingWeek": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/WeekGoal"
+            },
+            "type": "array",
+            "title": "Goals"
+          },
+          "swipes": {
+            "$ref": "#/components/schemas/SwipeRange"
+          },
+          "without_servings": {
+            "type": "integer",
+            "title": "Without Servings"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "round": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoundView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "goals",
+          "swipes",
+          "without_servings",
+          "plan",
+          "round"
+        ],
+        "title": "VotingWeek",
+        "description": "Everything needed to say whether this week still asks for a decision."
+      },
       "WebImport": {
         "properties": {
           "url": {
@@ -22794,6 +23445,7 @@
             "type": "string",
             "enum": [
               "main",
+              "side",
               "breakfast",
               "snack",
               "dessert"
@@ -22812,6 +23464,59 @@
         ],
         "title": "WeekGap",
         "description": "Open days for mains, or missing dishes of another type."
+      },
+      "WeekGoal": {
+        "properties": {
+          "dish_type": {
+            "type": "string",
+            "enum": [
+              "main",
+              "side",
+              "breakfast",
+              "snack",
+              "dessert"
+            ],
+            "title": "Dish Type"
+          },
+          "needed": {
+            "type": "integer",
+            "title": "Needed"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dish_type",
+          "needed",
+          "available"
+        ],
+        "title": "WeekGoal"
+      },
+      "WeekPlan": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "confirmed"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "state"
+        ],
+        "title": "WeekPlan"
       },
       "WorkflowBody": {
         "properties": {

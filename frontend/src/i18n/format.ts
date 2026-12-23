@@ -50,6 +50,23 @@ export function mondayForInstant(instant:Date,timeZone:string):string {
   return date.toISOString().slice(0,10);
 }
 
+/** Monday is 0. */
+export function weekdayForInstant(instant:Date,timeZone:string):number {
+  return ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(new Intl.DateTimeFormat('en-US',{timeZone,weekday:'short'}).format(instant));
+}
+export function addDays(value:string,days:number):string {
+  const date=new Date(value+'T12:00:00Z');
+  date.setUTCDate(date.getUTCDate()+days);
+  return date.toISOString().slice(0,10);
+}
+/** The days of a week from its Monday, such as 4–10 Jan. */
+export function formatWeek(monday:string,language:Language=getLanguage()):string {
+  const day=(value:string)=>new Date(value+'T12:00:00Z');
+  const format=new Intl.DateTimeFormat(locales[language],{day:'numeric',month:'short',timeZone:'UTC'});const [first,last]=[day(monday),day(addDays(monday,6))];
+  // A range across New Year would add both years.
+  return first.getUTCFullYear()===last.getUTCFullYear()?format.formatRange(first,last):`${format.format(first)} – ${format.format(last)}`;
+}
+
 /** An amount to buy or use. Scaling a recipe for 11 to 2 people leaves an endless fraction; only the display is shortened. */
 export function formatAmount(value:string,unit:string,language:Language=getLanguage()):string {
   if(!/\.\d{3}/.test(value))return formatExactDecimal(value,language);

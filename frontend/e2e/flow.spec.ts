@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {openAs,setLanguage,violations} from './session';
+import {fits,openAs,setLanguage,violations} from './session';
 
 type Kind='main'|'breakfast'|'snack'|'dessert'|'sauce';
 const recipe=(kind:Kind,index:number)=>({
@@ -43,32 +43,40 @@ for(const language of ['de','en'] as const){
   await expect(page.getByText('Synthetic open question?')).toBeVisible();
   await expect(page.getByText(text('Die Portionszahl ist geschätzt.','The serving count is an estimate.'))).toBeVisible();
 
-  // The suggested deck covers the week and stays small.
+  // Administration sets the amounts and shows how many cards they cost.
+  await page.goto('/#admin');
+  const amounts=page.getByRole('region',{name:text('Normale Woche: ','Normal week: ')+'Wochenfluss Test '+language,exact:true});
+  await expect(amounts.getByRole('status')).toHaveText('11–22');
+  await amounts.getByLabel(text('Hauptgerichte kochen','Main dishes to cook'),{exact:true}).selectOption('4');
+  await expect(amounts.getByRole('status')).toHaveText('8–16');
+  await amounts.getByLabel(text('Beilagen','Side dishes'),{exact:true}).selectOption('1');
+  await expect(amounts.getByRole('status')).toHaveText('9–18');
+  // The library has a single side dish, so the vote itself is one card shorter.
   await page.locator('.main-navigation a').first().click();
-  await page.getByRole('button',{name:text('Neue Runde starten','Start a new round'),exact:true}).click();
-  await page.getByLabel(text('Wochenbeginn (Montag)','Week beginning (Monday)'),{exact:true}).fill('2027-01-04');
-  await expect(page.getByText(text('22 Rezepte zur Abstimmung','22 recipes to vote on'),{exact:true})).toBeVisible();
-  await expect(page.locator('.deck-suggestion')).not.toContainText('sauce');
-  await page.locator('.week-needs > summary').click();
-  await page.getByLabel(text('Hauptgerichte kochen','Main dishes to cook'),{exact:true}).selectOption('4');
-  await page.getByRole('button',{name:text('Woche speichern','Save week'),exact:true}).click();
-  await expect(page.getByText(text('16 Rezepte zur Abstimmung','16 recipes to vote on'),{exact:true})).toBeVisible();
-  await page.locator('.deck-suggestion input[type=checkbox]').first().uncheck();
-  await expect(page.getByText(text('15 Rezepte zur Abstimmung','15 recipes to vote on'),{exact:true})).toBeVisible();
-  expect(await violations(page)).toEqual([]);
-  expect(await page.evaluate(()=>document.querySelector('.app-scroll')!.scrollWidth<=innerWidth)).toBe(true);
-  await page.screenshot({path:testInfo.outputPath(`deck-${language}.png`)});
-  await page.getByRole('button',{name:text('Neue Runde starten','Start a new round'),exact:true}).click();
-  for(let card=1;card<=15;card++){
-   await expect(page.locator('.deck-heading')).toContainText(`${card} / 15`);
+  await page.getByRole('button',{name:new RegExp(text('^Nächste Woche','^Next week'))}).click();
+  await expect(page.locator('.week-state')).toContainText('9–17');
+  await expect(page.locator('.goals')).toContainText(text('4 Hauptgerichte','4 Main dishes'));
+  expect(await violations(page)).toEqual([]);expect(await fits(page)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath(`start-${language}.png`)});
+  await page.getByRole('button',{name:text('Auswahl starten','Start choosing'),exact:true}).click();
+  // One yes per needed dish is enough; the cards end as soon as the week is covered.
+  for(let left=9;left>0;left--){
+   await expect(page.locator('.deck-heading progress')).toHaveAttribute('max','9');
+   await expect(page.locator('.cards-left')).toContainText(new RegExp(`${left}(–|$)`));
+   await expect(page.locator('.discovery-card')).not.toContainText(/sauce 0[0-3]/);
    await page.locator('.vote-actions [data-choice=yes]').click();
   }
+  await expect(page.getByRole('heading',{name:text('Das passt!','It’s a match!'),exact:true})).toBeVisible();
+  await expect(page.locator('.dish-tiles').first().locator('li')).toHaveCount(4);
+  expect(await violations(page)).toEqual([]);expect(await fits(page)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath(`matches-${language}.png`)});
 
   // One tap fills the week. Four mains at seven dinners means dishes are cooked for two evenings.
   await page.getByRole('button',{name:text('Woche füllen','Fill the week'),exact:true}).click();
   await expect(page.locator('.weekly-plan')).toBeVisible();
   await expect(page.locator('.week-gaps')).toHaveCount(0);
-  await expect(page.locator('.week-total')).toContainText('21');
+  // One of them is the side dish.
+  await expect(page.locator('.week-total')).toContainText('22');
   await expect(page.locator('.day').nth(1)).toHaveText(/(Mittagessen|Lunch)[\s\S]*(Abendessen|Dinner)/);
   await expect(page.getByText(text('1 Arbeitsschritt nur einmal erledigen','Do 1 step only once'),{exact:true})).toBeVisible();
   expect(await violations(page)).toEqual([]);

@@ -13,15 +13,26 @@ Intersect active voters with people eating from this production, including packe
 
 A maybe is a weak yes. The status `review` only remains in snapshots confirmed earlier.
 
-Offer additional cards if matches run out. Never override a veto silently. Joining can reopen draft evaluation. Recompute drafts after departure. Preserve confirmed snapshots until a change is accepted. Keep historical votes in their original round. Before completion show only the user's choices and group progress.
+Offer additional cards if matches run out. Never override a veto silently. Joining can reopen draft evaluation. Recompute drafts after departure. Preserve confirmed snapshots until a change is accepted. Keep historical votes in their original round. Before completion show only the user's own choices, shared matches and who is still choosing.
 
-## Suggested deck
+## How many cards
 
-`rounds/suggestion.py` proposes two cards per dish the household wants to cook in a normal week: by default 14 mains, 4 breakfasts, 2 snacks and 2 desserts. Sides, sauces and drinks never appear.
+People vote once a week and see no more cards than the week needs. `rounds/dealing.py` holds the arithmetic, without a database.
 
-- Recipes without a serving count cannot be scaled, so they are counted and left out.
+1. **Needed** comes from the normal week set in administration, by default 7 mains, 2 breakfasts, 1 snack, 1 dessert and no sides.
+2. A person's cards of one type end when they like enough: as many as are missing when voting alone, half as many again when others vote too, so that some may be refused. The round holds twice that number to choose from. With the defaults, two people see 18 to 36 cards at the start.
+3. Dishes others already liked come first, favourites before the rest. A dish with a no is never shown again. So later voters usually need only as many cards as there are dishes to find.
+4. Once a type is covered, its cards disappear for everyone. When every type is covered, voting is over.
+5. If the cards run out first, "Show new cards" deals recipes nobody has seen, only for what is still missing.
+
+`rounds/deck.py` chooses the recipes:
+
+- Dishes everyone agreed on earlier but never cooked come first.
 - Dishes cooked or jointly rejected in the last four weeks come last. Only complete rounds count, so a deck never hints at an unfinished vote.
-- At most two mains are treats. The rest is a stable shuffle per household, week and seed.
+- At most two mains are treats. The rest is a stable shuffle per household and week.
+- Recipes without a serving count cannot be scaled, so they are counted and left out. Sauces and drinks never appear.
+
+A week with a confirmed plan, or a draft filled from its vote, is set: Discover then says so and shows no cards.
 
 ## Filling the week
 
@@ -29,5 +40,6 @@ Offer additional cards if matches run out. Never override a veto silently. Joini
 
 - Each main is used once. Seven dinners are split over the winners; with too few winners a dish lasts at most two days and the remaining days are reported as gaps.
 - Lunch is the previous evening's dish in the same production. Dishes marked as good leftovers get the longer blocks, treats move towards the weekend.
+- Side dishes join dinners, one evening each, with the dinner portions.
 - Breakfasts start with Sunday and Saturday. A snack covers up to three days, a dessert Saturday and Sunday, limited by the recipe's own yield.
 - Portions are split evenly over active members and can be edited afterwards.

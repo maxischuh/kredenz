@@ -12,11 +12,12 @@ from app.core.body_limit import BodyLimitMiddleware
 from app.core.clock import utc_now
 from app.core.errors import ErrorResponse
 from app.modules.accounts.routes import router
+from app.modules.demo.routes import router as demo_router
 from app.modules.imports.routes import router as import_router
 from app.modules.imports.web_fetch import fetch
 from app.modules.recipes.routes import router as recipe_router
 from app.modules.rounds.routes import router as round_router
-from app.modules.plans.routes import router as plan_router, needs_router, production_router
+from app.modules.plans.routes import router as plan_router, admin_needs_router, needs_router, production_router
 from app.modules.nutrition.routes import router as nutrition_router
 from app.modules.inventory.routes import router as inventory_router
 from app.modules.shopping.routes import router as shopping_router
@@ -52,6 +53,8 @@ def create_app(settings: Settings | None = None, clock=utc_now) -> FastAPI:
     app.include_router(plan_router)
     app.include_router(production_router)
     app.include_router(needs_router)
+    app.include_router(admin_needs_router)
+    app.include_router(demo_router)
     app.include_router(nutrition_router)
     app.include_router(inventory_router)
     app.include_router(shopping_router)

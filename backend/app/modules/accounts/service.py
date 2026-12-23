@@ -91,6 +91,9 @@ def lock_household(db: Session, household_id: UUID) -> Household:
 
 def add_member(db: Session, household_id: UUID, login_name: str, now) -> Membership:
     user = find_user(db, login_name)
+    # Ending the demo deletes its users, so they never join a real household, nor real users the demo.
+    if (user.demo is not None) != bool(db.scalar(select(Household.demo).where(Household.id == household_id))):
+        fail(409, 'DEMO_ONLY', 'Demo users and real households stay apart.')
     if db.scalar(select(Membership.id).where(Membership.household_id == household_id,
                                             Membership.user_id == user.id, Membership.left_at.is_(None))):
         fail(409, 'ALREADY_MEMBER', 'This user is already a member.')

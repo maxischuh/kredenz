@@ -37,6 +37,8 @@ def get_db(request: Request):
             with session.begin():
                 yield session
                 commit_started = True
+            for path in session.info.get('obsolete_files', []):
+                path.unlink(missing_ok=True)
         except BaseException as error:
             files = session.info.get('created_files', [])
             referenced = set()

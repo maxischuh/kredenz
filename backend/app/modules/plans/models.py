@@ -120,12 +120,13 @@ class WeekNeeds(RecordMixin, Base):
     lunch_portions: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
     dinner_portions: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
     mains: Mapped[int] = mapped_column(Integer)
+    sides: Mapped[int] = mapped_column(Integer, server_default='0')
     breakfasts: Mapped[int] = mapped_column(Integer)
     snacks: Mapped[int] = mapped_column(Integer)
     desserts: Mapped[int] = mapped_column(Integer)
     __table_args__ = (
         ForeignKeyConstraint(['household_id'], ['households.id']),
         UniqueConstraint('household_id', name='uq_week_needs_household'),
-        CheckConstraint('mains BETWEEN 0 AND 7 AND breakfasts BETWEEN 0 AND 7 AND snacks BETWEEN 0 AND 7 AND desserts BETWEEN 0 AND 7', name='week_needs_counts'),
+        CheckConstraint('mains BETWEEN 0 AND 7 AND breakfasts BETWEEN 0 AND 7 AND snacks BETWEEN 0 AND 7 AND desserts BETWEEN 0 AND 7 AND sides BETWEEN 0 AND 7', name='week_needs_counts'),
         CheckConstraint('(lunch_portions IS NULL OR lunch_portions >= 0) AND (dinner_portions IS NULL OR dinner_portions >= 0)', name='week_needs_portions'),
     )

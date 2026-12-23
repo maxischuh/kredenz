@@ -12,10 +12,7 @@ for(const language of ['de','en'] as const){
   const say=(de:string,en:string)=>language==='en'?en:de;
   await page.setViewportSize({width:1280,height:800});
   await openAs(page,'loading-'+language,'#discover');await setLanguage(page,language);
-  const start=page.getByRole('button',{name:say('Neue Runde starten','Start a new round'),exact:true});
-  await start.click();
-  await page.getByLabel(say('Wochenbeginn (Montag)','Week beginning (Monday)'),{exact:true}).fill('2027-01-04');
-  await start.click();
+  await page.getByRole('button',{name:say('Auswahl starten','Start choosing'),exact:true}).click();
   await expect(page.locator('.discovery-card')).toBeVisible();
   await expect(page.locator('.vote-actions')).toBeInViewport({ratio:1});
   const expected=await horizontal(page);

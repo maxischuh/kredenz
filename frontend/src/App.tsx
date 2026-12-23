@@ -14,6 +14,7 @@ import {WeekView} from './features/week/WeekView';
 import {DiscoverView} from './features/discover/DiscoverView';
 import {LibraryView} from './features/library/LibraryView';
 import {ShoppingView} from './features/shopping/ShoppingView';
+import {VersionLabel} from './Version';
 
 function Workspace() {
   const {t}=useI18n();const {me,selected,select,ownerKey}=useSession();
@@ -52,6 +53,7 @@ function Workspace() {
       {route.destination==='admin' ? <AdminView/> : !me ? <UserPicker/> : (route.destination==='account' || !selected) && <AccountView key={me.user_id}/>}
       {account&&<details className="system-information" onToggle={event=>setStatusOpen(event.currentTarget.open)}><summary>{t('status.title')}</summary>{statusOpen && <StatusView/>}</details>}
     </main>
+    <footer className="app-footer">{me?.households.find(household=>household.id===selected)?.demo&&<a href={destinationHref('admin')}>{t('demo.active')}</a>}<VersionLabel/></footer>
   </div></div>
     {me && <nav className="main-navigation" aria-label={t('nav.main')}>
       {(['discover','week','shopping','library'] as const).map(name=>

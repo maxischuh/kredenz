@@ -1,6 +1,6 @@
 from datetime import date
 from uuid import UUID
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.core.auth import MembershipContext, require_membership
@@ -11,8 +11,8 @@ from app.modules.recipes.service import detail
 from app.modules.rounds.models import Round, RoundRecipe
 from app.modules.plans import filling
 from app.modules.plans.schemas import FilledPlan
-from app.modules.rounds import service, suggestion
-from app.modules.rounds.schemas import DeckSuggestion, ExpectedRevision, RoundCreate, RoundPatch, RoundResults, RoundSummary, RoundView, VoteBody, VoteView
+from app.modules.rounds import service
+from app.modules.rounds.schemas import ExpectedRevision, RoundCreate, RoundPatch, RoundResults, RoundSummary, RoundView, VoteBody, VoteView, VotingWeek
 
 router=APIRouter(prefix='/api/v1/households/{household_id}/rounds',responses={code:{'model':ErrorResponse} for code in (401,403,404,409,422,503)})
 
@@ -27,11 +27,16 @@ def create(body:RoundCreate,request:Request,context:MembershipContext=Depends(re
     return service.create(db,context,body,request.app.state.clock())
 
 
-@router.get('/suggestion',response_model=DeckSuggestion)
-def suggest(week_start:date,context:MembershipContext=Depends(require_membership),db:Session=Depends(get_db,scope='function'),seed:int=Query(default=0,ge=0,le=1000000)):
+@router.get('/week',response_model=VotingWeek)
+def voting_week(week_start:date,context:MembershipContext=Depends(require_membership),db:Session=Depends(get_db,scope='function')):
     if week_start.weekday()!=0:
         fail(422,'INVALID_WEEK_START','Week start must be Monday.','week_start')
-    return suggestion.suggest(db,context.household.id,week_start,seed)
+    return service.week(db,context,week_start)
+
+
+@router.post('/{round_id}/more',response_model=RoundView)
+def more(round_id:UUID,request:Request,context:MembershipContext=Depends(require_membership),db:Session=Depends(get_db,scope='function')):
+    return service.more(db,context,service.get_round(db,context.household.id,round_id),request.app.state.clock())
 
 
 @router.post('/{round_id}/plan',status_code=201,response_model=FilledPlan)

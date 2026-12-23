@@ -177,7 +177,7 @@ class ProductionSummary(BaseModel):
     in_current_plan:bool=True
 
 
-NeedType=Literal['main','breakfast','snack','dessert']
+NeedType=Literal['main','side','breakfast','snack','dessert']
 Count=Annotated[int,Field(ge=0,le=7,strict=True)]
 
 
@@ -190,9 +190,16 @@ class NeedsBody(StrictBody):
     lunch_portions:Annotated[str,AfterValidator(quantity_or_zero)]
     dinner_portions:Annotated[str,AfterValidator(quantity_or_zero)]
     mains:Count
+    sides:Count
     breakfasts:Count
     snacks:Count
     desserts:Count
+
+
+class SwipeRange(BaseModel):
+    """Fewest and most cards for one person."""
+    least:int
+    most:int
 
 
 class NeedsView(BaseModel):
@@ -201,9 +208,11 @@ class NeedsView(BaseModel):
     lunch_portions:str
     dinner_portions:str
     mains:int
+    sides:int
     breakfasts:int
     snacks:int
     desserts:int
+    swipes:SwipeRange
 
 
 class WeekGap(BaseModel):

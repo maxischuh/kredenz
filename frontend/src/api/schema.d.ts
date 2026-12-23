@@ -370,17 +370,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/households/{household_id}/rounds/suggestion": {
+    "/api/v1/households/{household_id}/rounds/week": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Suggest */
-        get: operations["suggest_api_v1_households__household_id__rounds_suggestion_get"];
+        /** Voting Week */
+        get: operations["voting_week_api_v1_households__household_id__rounds_week_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/households/{household_id}/rounds/{round_id}/more": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** More */
+        post: operations["more_api_v1_households__household_id__rounds__round_id__more_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -591,6 +608,43 @@ export interface paths {
         put: operations["save_needs_api_v1_households__household_id__week_needs_put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/households/{household_id}/week-needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Read Needs */
+        get: operations["admin_read_needs_api_v1_admin_households__household_id__week_needs_get"];
+        /** Admin Save Needs */
+        put: operations["admin_save_needs_api_v1_admin_households__household_id__week_needs_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Demo */
+        get: operations["read_demo_api_v1_admin_demo_get"];
+        put?: never;
+        /** Start Demo */
+        post: operations["start_demo_api_v1_admin_demo_post"];
+        /** Stop Demo */
+        delete: operations["stop_demo_api_v1_admin_demo_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1719,6 +1773,11 @@ export interface components {
         };
         /** AdminHousehold */
         AdminHousehold: {
+            /**
+             * Demo
+             * @default false
+             */
+            demo: boolean;
             /** Timezone */
             timezone: string;
             /**
@@ -2338,33 +2397,32 @@ export interface components {
             /** Fat G */
             fat_g?: string | null;
         };
-        /** DeckGroup */
-        DeckGroup: {
+        /** DealtCard */
+        DealtCard: {
             /**
              * Dish Type
              * @enum {string}
              */
-            dish_type: "main" | "breakfast" | "snack" | "dessert";
-            /** Needed */
-            needed: number;
-            /** Available */
-            available: number;
-            /** Without Servings */
-            without_servings: number;
-            /** Recipes */
-            recipes: components["schemas"]["RecipeCard"][];
+            dish_type: "main" | "breakfast" | "snack" | "dessert" | "side" | "sauce" | "drink";
+            recipe: components["schemas"]["RecipeCard"];
         };
-        /** DeckSuggestion */
-        DeckSuggestion: {
+        /** DemoStart */
+        DemoStart: {
             /**
-             * Week Start
-             * Format: date
+             * Language
+             * @enum {string}
              */
-            week_start: string;
-            /** Seed */
-            seed: number;
-            /** Groups */
-            groups: components["schemas"]["DeckGroup"][];
+            language: "de" | "en";
+        };
+        /**
+         * DemoView
+         * @description Who to open and which household to set up while the demo exists.
+         */
+        DemoView: {
+            /** Login */
+            login: string | null;
+            /** Household Id */
+            household_id: string | null;
         };
         /** DinerInput */
         DinerInput: {
@@ -2631,6 +2689,11 @@ export interface components {
         };
         /** HouseholdResult */
         HouseholdResult: {
+            /**
+             * Demo
+             * @default false
+             */
+            demo: boolean;
             /** Timezone */
             timezone: string;
             /**
@@ -3248,6 +3311,11 @@ export interface components {
             /** Login */
             login: string;
             /**
+             * Demo
+             * @default false
+             */
+            demo: boolean;
+            /**
              * Membership Id
              * Format: uuid
              */
@@ -3297,6 +3365,8 @@ export interface components {
             dinner_portions: string;
             /** Mains */
             mains: number;
+            /** Sides */
+            sides: number;
             /** Breakfasts */
             breakfasts: number;
             /** Snacks */
@@ -3316,12 +3386,15 @@ export interface components {
             dinner_portions: string;
             /** Mains */
             mains: number;
+            /** Sides */
+            sides: number;
             /** Breakfasts */
             breakfasts: number;
             /** Snacks */
             snacks: number;
             /** Desserts */
             desserts: number;
+            swipes: components["schemas"]["SwipeRange"];
         };
         /** NutrientSource */
         NutrientSource: {
@@ -3446,6 +3519,20 @@ export interface components {
             closed: boolean;
             /** Consumed Quantity */
             consumed_quantity: string;
+        };
+        /** OwnChoice */
+        OwnChoice: {
+            /**
+             * Dish Type
+             * @enum {string}
+             */
+            dish_type: "main" | "breakfast" | "snack" | "dessert" | "side" | "sauce" | "drink";
+            recipe: components["schemas"]["RecipeCard"];
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "yes" | "favorite" | "maybe" | "no";
         };
         /**
          * PerishabilityBody
@@ -3953,14 +4040,15 @@ export interface components {
                 [key: string]: components["schemas"]["TimeWindow"];
             };
         };
-        /** Progress */
+        /**
+         * Progress
+         * @description Complete means nobody has a card left, not that every card was voted on.
+         */
         Progress: {
-            /** Cast */
-            cast: number;
-            /** Total */
-            total: number;
             /** Complete */
             complete: boolean;
+            /** Waiting For */
+            waiting_for: string[];
         };
         /** PurchaseDelta */
         PurchaseDelta: {
@@ -4379,9 +4467,21 @@ export interface components {
              */
             week_start: string;
             /** Membership Ids */
-            membership_ids: string[];
+            membership_ids?: string[] | null;
             /** Recipe Ids */
-            recipe_ids: string[];
+            recipe_ids?: string[] | null;
+        };
+        /** RoundGroup */
+        RoundGroup: {
+            /**
+             * Dish Type
+             * @enum {string}
+             */
+            dish_type: "main" | "side" | "breakfast" | "snack" | "dessert";
+            /** Needed */
+            needed: number;
+            /** Found */
+            found: components["schemas"]["RecipeCard"][];
         };
         /** RoundPatch */
         RoundPatch: {
@@ -4437,15 +4537,23 @@ export interface components {
             state: "draft" | "open" | "closed";
             /** Membership Ids */
             membership_ids: string[];
-            /** Recipes */
-            recipes: components["schemas"]["RecipeCard"][];
-            /** Own Votes */
-            own_votes: {
-                [key: string]: "yes" | "favorite" | "maybe" | "no";
-            };
             /** Eligible */
             eligible: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "vote" | "waiting" | "ready" | "short";
+            remaining: components["schemas"]["SwipeRange"];
+            /** Queue */
+            queue: components["schemas"]["DealtCard"][];
+            /** Groups */
+            groups: components["schemas"]["RoundGroup"][];
+            /** Own Choices */
+            own_choices: components["schemas"]["OwnChoice"][];
             progress: components["schemas"]["Progress"];
+            /** More Available */
+            more_available: boolean;
         };
         /** ScheduleView */
         ScheduleView: {
@@ -4950,6 +5058,16 @@ export interface components {
             /** Products */
             products: components["schemas"]["ProductLocationView"][];
         };
+        /**
+         * SwipeRange
+         * @description Fewest and most cards for one person.
+         */
+        SwipeRange: {
+            /** Least */
+            least: number;
+            /** Most */
+            most: number;
+        };
         /** TargetPatch */
         TargetPatch: {
             /** Expected Revision */
@@ -5059,6 +5177,11 @@ export interface components {
             user_id: string;
             /** Login */
             login: string;
+            /**
+             * Demo
+             * @default false
+             */
+            demo: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -5224,6 +5347,24 @@ export interface components {
             /** Revision */
             revision: number;
         };
+        /**
+         * VotingWeek
+         * @description Everything needed to say whether this week still asks for a decision.
+         */
+        VotingWeek: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Goals */
+            goals: components["schemas"]["WeekGoal"][];
+            swipes: components["schemas"]["SwipeRange"];
+            /** Without Servings */
+            without_servings: number;
+            plan: components["schemas"]["WeekPlan"] | null;
+            round: components["schemas"]["RoundView"] | null;
+        };
         /** WebImport */
         WebImport: {
             /** Url */
@@ -5255,9 +5396,34 @@ export interface components {
              * Dish Type
              * @enum {string}
              */
-            dish_type: "main" | "breakfast" | "snack" | "dessert";
+            dish_type: "main" | "side" | "breakfast" | "snack" | "dessert";
             /** Missing */
             missing: number;
+        };
+        /** WeekGoal */
+        WeekGoal: {
+            /**
+             * Dish Type
+             * @enum {string}
+             */
+            dish_type: "main" | "side" | "breakfast" | "snack" | "dessert";
+            /** Needed */
+            needed: number;
+            /** Available */
+            available: number;
+        };
+        /** WeekPlan */
+        WeekPlan: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "confirmed";
         };
         /** WorkflowBody */
         WorkflowBody: {
@@ -7469,11 +7635,10 @@ export interface operations {
             };
         };
     };
-    suggest_api_v1_households__household_id__rounds_suggestion_get: {
+    voting_week_api_v1_households__household_id__rounds_week_get: {
         parameters: {
             query: {
                 week_start: string;
-                seed?: number;
             };
             header?: never;
             path: {
@@ -7489,7 +7654,84 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DeckSuggestion"];
+                    "application/json": components["schemas"]["VotingWeek"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    more_api_v1_households__household_id__rounds__round_id__more_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                round_id: string;
+                household_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundView"];
                 };
             };
             /** @description Unauthorized */
@@ -8836,6 +9078,314 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_read_needs_api_v1_admin_households__household_id__week_needs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                household_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeedsView"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_save_needs_api_v1_admin_households__household_id__week_needs_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                household_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NeedsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeedsView"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_demo_api_v1_admin_demo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoView"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_demo_api_v1_admin_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoView"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stop_demo_api_v1_admin_demo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

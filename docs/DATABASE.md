@@ -26,7 +26,7 @@ Start with nullable current_version_id. Create version and set pointer in one tr
 | --- | --- |
 | rounds | week_start on local Monday, state draft/open/closed. Unique per household and week |
 | round_members | round_id, membership_id, active. Unique pair |
-| round_recipes | round_id, recipe_id, version_id. Pin version on inclusion |
+| round_recipes | round_id, recipe_id, version_id, dish_type, position. Pin version on inclusion |
 | votes | round_id, membership_id, recipe_id, choice. Unique triple. FKs to round_members and round_recipes |
 | plans | week_start, variant, state draft/confirmed/superseded, input_revision. At most one confirmed plan per household week |
 | meals | plan_id, local_date, slot, recipe_version_id, locked, production_id. Multiple meals per day |
@@ -129,3 +129,5 @@ Migration 0022 adds ingredient_perishability: one reviewed row per household ing
 Migration 0025 adds recipe_facts, one row per recipe with dish_types, treat, origin (agent or user), good_leftover, cuisine, active_min, parts, questions, servings_estimated, the corrected title and the digest of the last agent entry. No row means the type is only suggested from the title; suggestions are never stored. It adds week_needs, one row per household whose null portions mean "number of active members", and recipe_ingredients.mapping_origin, which is `agent` until a person changes the line. Existing rows are not rewritten.
 
 Migration 0026 adds installation, a table with exactly one row (id 1) for settings that apply to everyone: default_language, de or en. It starts as `en`, or as `de` when the database already has users, so an update changes nothing for them. The default of users.ui_language becomes `en`; stored preferences are not rewritten.
+
+Migration 0027 adds round_recipes.dish_type and position, the type a recipe was dealt for and its place in the deck. Existing rounds receive the type their recipe has now and keep their order. It adds week_needs.sides (0), households.demo with at most one marked row, and users.demo (`person` or `partner`, one each).

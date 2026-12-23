@@ -68,7 +68,13 @@ Library/detail hash links support reload and browser back/forward. Their househo
 
 ## Weekly voting
 
-Open Discover, choose a Monday and participants, adjust the suggested recipes if you like, and start a round. “Our normal week” sets how many portions and dishes you need. After the last vote, “Fill the week” creates a draft plan from your matches. Each person votes independently with swipe gestures or the four labeled buttons. You can undo the last vote or reconsider a saved choice while the round is open. Refresh to see group progress; only your own individual choices are returned. Aggregate matches and ranking appear when all required votes are in. Any household member can close a complete round to preserve its immutable history. New weekly rounds start without copied votes. There is one round per household and week.
+Open Discover. It shows this week, from Friday on the next one, and says what the week needs. "Start choosing" deals the cards for everyone; each person votes independently with swipe gestures or the four labeled buttons. The heading shows the type of dish and how many cards are left. The last vote can be undone, and every choice can be changed until the week is confirmed. When enough dishes match, "Fill the week" creates a draft plan. With too few, "Show new cards" continues the same round. While others are still choosing, the page updates by itself. The sliders button changes who takes part. There is one round per household and week. The rules are in [MATCHING.md](MATCHING.md#how-many-cards).
+
+Administration sets the amounts of a normal week for each household and shows how many cards they take.
+
+## Demo
+
+"Start demo" in Administration creates a marked household with the 42 recipes in `backend/app/modules/demo/recipes.json` and two users. Open it as `demo`. The other one votes by itself, at random, as soon as the person has no cards left; `demo/partner.py` contains the odds. Everything else is ordinary Kredenz, so the demo needs no special cases elsewhere. "Reset demo" deletes the household's rows and files and sets it up again; "End demo" also removes the two users. Only the marked household is ever deleted, and demo users cannot join real households. To change the recipes, edit the JSON file; `test_demo.py` checks it.
 
 ## Weekly planning
 

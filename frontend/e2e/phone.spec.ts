@@ -72,7 +72,6 @@ test('dropdowns and date fields look the same in every view and stay on the page
   await page.goto('/#week');await page.getByRole('button',{name:'Neue Woche planen',exact:true}).click();await collect('week');
   // iOS ignores the width of date fields that keep their native appearance.
   await expect(page.locator('#plan-week')).toHaveCSS('appearance','none');
-  await page.goto('/#discover');await page.getByRole('button',{name:'Neue Runde starten',exact:true}).click();
-  await page.locator('.week-needs>summary').click();await expect(page.locator('.week-needs select').first()).toBeVisible();await collect('discover');
+  await page.goto('/#admin');await expect(page.locator('.week-amounts select').first()).toBeVisible();await collect('administration');
   expect([...looks]).toHaveLength(1);expect(seen).toHaveLength(5);
 });

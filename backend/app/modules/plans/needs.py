@@ -5,13 +5,13 @@ from decimal import Decimal, ROUND_DOWN
 from sqlalchemy import select
 
 from app.modules.accounts.models import Membership
-from app.modules.inventory.service import revision
 from app.modules.plans.models import WeekNeeds
-from app.modules.plans.schemas import NeedsView
+from app.modules.plans.schemas import NeedsView, SwipeRange
 from app.modules.recipes.nutrition import decimal_string
+from app.modules.rounds.dealing import estimate
 
 # Adjustable starting point: a new main every day, breakfast at the weekend, one snack and one dessert.
-DEFAULTS = {'mains': 7, 'breakfasts': 2, 'snacks': 1, 'desserts': 1}
+DEFAULTS = {'mains': 7, 'sides': 0, 'breakfasts': 2, 'snacks': 1, 'desserts': 1}
 
 
 @dataclass(frozen=True)
@@ -20,13 +20,14 @@ class Needs:
     lunch: Decimal
     dinner: Decimal
     mains: int
+    sides: int
     breakfasts: int
     snacks: int
     desserts: int
     revision: int
 
     def by_type(self):
-        return {'main': self.mains, 'breakfast': self.breakfasts, 'snack': self.snacks, 'dessert': self.desserts}
+        return {'main': self.mains, 'side': self.sides, 'breakfast': self.breakfasts, 'snack': self.snacks, 'dessert': self.desserts}
 
 
 def read(db, household_id) -> Needs:
@@ -39,11 +40,14 @@ def read(db, household_id) -> Needs:
 
 
 def view(needs: Needs) -> NeedsView:
+    swipes = estimate(needs.by_type(), len(needs.members))
     return NeedsView(revision=needs.revision, members=len(needs.members), lunch_portions=decimal_string(needs.lunch), dinner_portions=decimal_string(needs.dinner),
-                     mains=needs.mains, breakfasts=needs.breakfasts, snacks=needs.snacks, desserts=needs.desserts)
+                     mains=needs.mains, sides=needs.sides, breakfasts=needs.breakfasts, snacks=needs.snacks, desserts=needs.desserts,
+                     swipes=SwipeRange(least=swipes.least, most=swipes.most))
 
 
 def save(db, household_id, body, now) -> NeedsView:
+    from app.modules.inventory.service import revision
     row = db.scalar(select(WeekNeeds).where(WeekNeeds.household_id == household_id))
     revision(row, body.expected_revision)
     # Portions equal to the household size keep following it when members change.

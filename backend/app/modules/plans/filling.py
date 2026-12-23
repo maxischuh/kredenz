@@ -19,6 +19,7 @@ DAYS = 7
 BREAKFAST_DAYS = (6, 5, 2, 4, 0, 3, 1)
 SNACK_DAYS = (0, 3, 5, 1, 4, 2, 6)
 DESSERT_DAYS = (5, 2, 0, 4, 6, 1, 3)
+SIDE_DAYS = (6, 2, 4, 0, 5, 1, 3)
 
 
 def blocks(dishes: int, wanted: int) -> list[int]:
@@ -41,6 +42,8 @@ def fill(db, context, record, now) -> FilledPlan:
         RecipeVersion, (RecipeVersion.household_id == RoundRecipe.household_id) & (RecipeVersion.id == RoundRecipe.version_id)).where(
         RoundRecipe.household_id == household_id, RoundRecipe.round_id == record.id, Recipe.id.in_(score), Recipe.archived_at.is_(None)).order_by(Recipe.id)).all()
     known = facts.for_recipes(db, household_id, pairs)
+    # A dish fills the place it was voted on for, so the week matches the counts shown in the vote.
+    voted_for = dict(db.execute(select(RoundRecipe.recipe_id, RoundRecipe.dish_type).where(RoundRecipe.household_id == household_id, RoundRecipe.round_id == record.id)).all())
     base = {recipe.id: plans.effective_base(db, version) for recipe, version in pairs}
     pairs = [pair for pair in pairs if base[pair[0].id] is not None]
     # Equal scores are settled by a stable draw, never by title or import order.
@@ -50,7 +53,7 @@ def fill(db, context, record, now) -> FilledPlan:
     people = Decimal(len(needs.members))
 
     def pick(dish_type, count):
-        chosen = [pair for pair in pairs if dish_type in known[pair[0].id].dish_types and pair[0].id not in used][:count]
+        chosen = [pair for pair in pairs if voted_for[pair[0].id] == dish_type and pair[0].id not in used][:count]
         used.update(recipe.id for recipe, _ in chosen)
         return chosen
 
@@ -76,13 +79,14 @@ def fill(db, context, record, now) -> FilledPlan:
     if needs.mains and len(dinners) < DAYS:
         gaps.append(WeekGap(dish_type='main', missing=DAYS-len(dinners)))
     for dish_type, slot, days, longest, count in (('breakfast', 'breakfast', BREAKFAST_DAYS, 1, needs.breakfasts),
-                                                  ('snack', 'snack', SNACK_DAYS, 3, needs.snacks), ('dessert', 'snack', DESSERT_DAYS, 2, needs.desserts)):
+                                                  ('snack', 'snack', SNACK_DAYS, 3, needs.snacks), ('dessert', 'snack', DESSERT_DAYS, 2, needs.desserts),
+                                                  ('side', 'dinner', SIDE_DAYS, 1, needs.sides)):
         chosen = pick(dish_type, count)
         for start, pair in zip(days, chosen):
             # A tray of bars or a cake is shared over a few days instead of being scaled to one plate each.
             span = min(longest, DAYS-start, max(1, int(base[pair[0].id]/people)))
             for day in range(start, start+span):
-                add(day, slot, pair, people)
+                add(day, slot, pair, needs.dinner if dish_type == 'side' else people)
         if len(chosen) < count:
             gaps.append(WeekGap(dish_type=dish_type, missing=count-len(chosen)))
     if not meals:

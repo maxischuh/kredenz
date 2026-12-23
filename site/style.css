@@ -3,6 +3,7 @@
 @font-face{font-family:"EB Garamond";font-weight:400 800;font-display:swap;src:url(fonts/eb-garamond-normal.woff2) format("woff2")}
 @font-face{font-family:"EB Garamond";font-weight:400 800;font-style:italic;font-display:swap;src:url(fonts/eb-garamond-italic.woff2) format("woff2")}
 @font-face{font-family:"EB Garamond";font-weight:400 800;font-display:swap;src:url(fonts/eb-garamond-ipa.woff2) format("woff2");unicode-range:U+025B,U+0281,U+02C8}
+@font-face{font-family:"EB Garamond";font-weight:400 800;font-style:italic;font-display:swap;src:url(fonts/eb-garamond-beta.woff2) format("woff2");unicode-range:U+03B2}
 @font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(fonts/figtree.woff2) format("woff2")}
 :root{color-scheme:light dark;--page:#fef2f2;--ink:#7c2d12;--quiet:#86574a;--accent:#f97316;--field:#fdd8be;--link:#a84d0d;--line:#7c2d1226;--panel:#fff;--bezel:#3b1206}
 @media(prefers-color-scheme:dark){:root{--page:#341308;--ink:#fef2f2;--quiet:#dac4bd;--field:#5e2a10;--link:#fbab73;--line:#fef2f22e;--panel:#451a0b;--bezel:#150602}}
@@ -18,6 +19,8 @@ header nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px;padding-b
 header nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
 header nav a:hover{text-decoration:underline;text-decoration-color:var(--accent)}
 .brand{font:400 1.7rem/1 Federo,serif;letter-spacing:.05em;gap:10px;margin-right:auto}
+.beta{font:italic 500 1.4em/1 "EB Garamond",Georgia,serif;color:var(--link)}
+.actions .beta{font-size:1.9rem}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center;padding-block:clamp(20px,3vw,44px) 0}
 .hero{background:var(--page);position:relative;border-top:1px solid var(--line)}
 .hero::before{content:"";position:absolute;inset:0 0 0 58%;background:var(--field)}
@@ -32,8 +35,9 @@ header nav a:hover{text-decoration:underline;text-decoration-color:var(--accent)
 .origin{margin-top:.9em;max-width:33em;font-size:1.1rem;font-style:italic;color:var(--quiet)}
 .actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:1.5em;padding-bottom:clamp(20px,3vw,44px);font:600 1.0625rem/1.2 Figtree,sans-serif}
 .actions a{display:inline-flex;align-items:center;min-height:50px;padding:0 1.35em;border-radius:25px;text-decoration:none}
-.actions a:first-child{background:var(--accent);color:#3b1206}
-.actions a:nth-child(2){box-shadow:inset 0 0 0 1.5px var(--ink)}
+.actions>a{background:var(--accent);color:#3b1206}
+.github{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.github a{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .actions a:hover{text-decoration:underline;text-decoration-thickness:1.5px}
 .phone{background:var(--bezel);padding:9px;border-radius:44px}
 .phone img{border-radius:35px;width:100%}
@@ -64,6 +68,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:2px 24px;margin:0 0 14px;padding:0;lis
 footer li a{display:inline-flex;align-items:center;min-height:44px}
 footer details{margin:0 0 14px}footer summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;color:var(--ink);font-weight:500}
 footer .credits{display:block;font-weight:400;margin:.6em 0 0}footer .credits li{margin:.35em 0}footer .credits a{display:inline;min-height:0}footer details p{max-width:46em}
+footer .version{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 @media(max-width:820px){
  .hero .wrap{grid-template-columns:minmax(0,1fr)}
  .hero::before{inset:auto 0 0 0;height:330px}
@@ -72,5 +77,5 @@ footer .credits{display:block;font-weight:400;margin:.6em 0 0}footer .credits li
  .week,.start,.promises .grid{grid-template-columns:minmax(0,1fr)}
  .week .shot{height:400px;padding-inline:max(14%,calc(50% - 140px))}
 }
-@media(max-width:480px){header nav{gap:0 18px}header nav a{order:2}header nav .brand{order:0;flex:1 0 60%}header nav a:last-child{order:1}}
+@media(max-width:480px){header nav{gap:0 18px}header nav a{order:2}header nav .brand{order:0;flex:1 0 60%}header nav a:last-child{order:1}.actions{gap:9px}.actions a{padding-inline:1.1em}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from uuid import UUID, NAMESPACE_URL, uuid5
 
 from fastapi import HTTPException
-from sqlalchemy import select, func, or_
+from sqlalchemy import select, or_
 
 from app.core.errors import fail
 from app.modules.accounts.models import Membership
@@ -22,7 +22,7 @@ from app.modules.recipes.models import Recipe, RecipeFacts, RecipeOverride, Reci
 from app.modules.recipes.nutrition import decimal_string as ds
 from app.modules.rounds.models import Round, RoundRecipe, Vote
 from app.modules.rounds.matching import evaluate
-from app.modules.rounds.service import voters
+from app.modules.rounds.service import table, voters
 from app.modules.shopping import engine, service as shopping
 from app.modules.shopping.calculations import round_purchase
 from app.modules.shopping.models import ShoppingItem
@@ -80,13 +80,9 @@ def candidates(db, plan, inputs, work_limit):
         return (), {}, [VariantConflict(code='NEEDS_REVIEW', params={'reason': 'ROUND_REQUIRED'})]
     record = scoped(db, Round, plan.household_id, plan.round_id)
     eligible = voters(db, record)
-    recipe_count = db.scalar(select(func.count()).select_from(RoundRecipe).where(
-        RoundRecipe.household_id == plan.household_id, RoundRecipe.round_id == record.id))
-    cast = db.scalar(select(func.count()).select_from(Vote).where(Vote.household_id == plan.household_id,
-        Vote.round_id == record.id, Vote.membership_id.in_(eligible)))
     # This gate is before all candidate filtering/counting/ranking. Otherwise a
     # hidden veto could be inferred from a missing candidate or an impossible lock.
-    if cast != len(eligible)*recipe_count:
+    if not table(db, record).progress().complete:
         return (), {}, [VariantConflict(code='ROUND_INCOMPLETE')]
     inactive = set(db.scalars(select(Membership.id).where(Membership.household_id == plan.household_id, Membership.left_at.is_not(None))))
     if any(diner.membership_id in inactive for meal in inputs.own for diner in inputs.diners[meal.id]):

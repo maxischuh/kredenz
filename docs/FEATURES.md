@@ -10,9 +10,10 @@
 
 ## Deciding together
 
-- Weekly voting rounds with yes, favorite, maybe and no, by swipe or button, with undo.
-- A suggested deck that skips recently cooked or rejected dishes and limits indulgent ones.
-- Private votes: only your own choices and the group's progress are visible until everyone has voted ([rules](MATCHING.md)).
+- One short vote per week with yes, favorite, maybe and no, by swipe or button, with undo.
+- Only as many cards as the week needs: they stop when it is covered, and new ones follow if there are too few matches ([rules](MATCHING.md#how-many-cards)).
+- The cards skip recently cooked or rejected dishes and limit indulgent ones.
+- Shared matches show at once. Who said no stays private.
 
 ## Planning
 
@@ -36,6 +37,8 @@
 
 ## Household and interface
 
+- Administration sets the dishes and portions of a normal week per household.
+- A [demo](DEVELOPMENT.md#demo) with its own recipes and a second person who votes at random.
 - English and German. Administration sets the default, and everyone can choose their own language.
 - No passwords: each person has a personal link ([what that means](CONCEPTS.md#access)).
 - Phone-first web app that can be added to the home screen, with a desktop layout and a dark mode.

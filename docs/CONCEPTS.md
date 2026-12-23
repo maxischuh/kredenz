@@ -12,7 +12,9 @@ A **meal** is something eaten on a day. A **production** is something cooked onc
 
 ## Private, then shared
 
-Votes are individual until a round is complete, so nobody is steered by someone else's choice and a veto cannot be guessed. A "no" always wins; a "maybe" is a weak yes.
+Everyone chooses on their own. A dish shows as a match as soon as everyone likes it; everything else stays hidden while someone is still choosing. A "no" always wins; a "maybe" is a weak yes.
+
+A refused dish is quietly dropped, and Kredenz never says who refused it. Dishes others liked come first, which keeps voting short; Kredenz does not say so on the card. In a household of two, a dish that never becomes a match still lets you guess.
 
 ## Drafts, confirmation and release
 

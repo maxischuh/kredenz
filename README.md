@@ -12,7 +12,7 @@
 
 Kredenz runs on your own server and works with the recipes you already have in [Mela](https://mela.recipes). The app speaks English and German.
 
-[Website](https://maxischuh.github.io/kredenz/) · [Releases](https://github.com/maxischuh/kredenz/releases) · Status: beta
+[Website](https://maxischuh.github.io/kredenz/) · [Releases](https://github.com/maxischuh/kredenz/releases) · Version 0.1.0 *β*
 
 ## Start
 
@@ -40,14 +40,14 @@ To build Kredenz from source instead, see [development](docs/DEVELOPMENT.md#comp
 
 ## Set up once
 
-1. Open **Administration**. Choose the default language, create your household, then add one user per person.
+1. Open **Administration**. Choose the default language, create your household, then add one user per person. Under **Normal week**, set how many main dishes, side dishes and portions you need.
 2. Give everyone their personal link, such as `http://192.168.1.10:8080/?user=alex`.
-3. In the **Library**, choose **Import recipes** and paste the web address of a recipe, upload your Mela export, or one of the [example files](examples/README.md) to look around first.
+3. In the **Library**, choose **Import recipes** and paste the web address of a recipe, upload your Mela export, or one of the [example files](examples/README.md). To look around first, start the **Demo** in Administration: it brings its own recipes and a second person who votes at random.
 4. On an iPhone, open your link in Safari and choose Share → Add to Home Screen.
 
 ## Every week
 
-1. **Discover**: start a round. Everyone swipes through the dishes on their own.
+1. **Discover**: everyone swipes on their own, only until the week is covered. If there are too few matches, a few new cards follow.
 2. **Fill the week**: your matches become a draft. Adjust it and confirm.
 3. **Shopping**: one list for the whole week, ticked off together.
 

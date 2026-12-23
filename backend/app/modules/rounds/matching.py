@@ -27,11 +27,3 @@ def evaluate(voter_ids, votes: Mapping[object, Choice]) -> Evaluation:
     if any(choice not in SCORES for choice in choices):
         raise ValueError('Unsupported vote choice')
     return Evaluation('matched', sum((SCORES[choice] for choice in choices), Decimal(0)) / len(voters))
-
-
-def order_recipe_ids(round_id, voter_id, recipe_ids):
-    """Stable personal presentation order without changing deck membership or scores."""
-    from random import Random
-    ordered=sorted(recipe_ids,key=str)
-    Random(f'{round_id}:{voter_id}').shuffle(ordered)
-    return ordered

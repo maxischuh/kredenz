@@ -19,13 +19,3 @@ def test_priority_unique_voters_and_nonparticipants():
     assert evaluate(['a','b'], {'a':'maybe'}).status == 'pending'
     assert evaluate(['a','a','b'], {'a':'favorite','b':'yes','outsider':'no'}).score == 90
     assert evaluate([], {'outsider':'no'}).status == 'manual'
-
-
-def test_personal_deck_order_is_stable_and_preserves_every_recipe():
-    from app.modules.rounds.matching import order_recipe_ids
-    recipes=list(range(25))
-    first=order_recipe_ids('round-a','voter-a',recipes)
-    assert first==order_recipe_ids('round-a','voter-a',reversed(recipes))
-    assert sorted(first)==recipes
-    assert first!=order_recipe_ids('round-a','voter-b',recipes)
-    assert first!=order_recipe_ids('round-b','voter-a',recipes)

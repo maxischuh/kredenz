@@ -1,216 +1,128 @@
-import {Icon} from '../../Icon';
+import {useEffect,useState,type ReactNode} from 'react';
+import {Icon,type SymbolName} from '../../Icon';
 import {Sheet} from '../../Sheet';
-import {useEffect,useRef,useState,type PointerEvent} from 'react';
 import type {components} from '../../api/schema';
-import {ApiError,apiRequest} from '../../api/client';
-import {useNavigation} from '../../navigation';
-import {scrollPage} from '../../page';
+import {apiRequest} from '../../api/client';
 import {errorText,useI18n} from '../../i18n';
-import {formatDate,formatNumber,mondayForInstant} from '../../i18n/format';
+import {addDays,formatWeek,mondayForInstant,weekdayForInstant} from '../../i18n/format';
+import {destinationHref,navigate,useNavigation} from '../../navigation';
+import {scrollPage} from '../../page';
 import {useSession} from '../account/SessionContext';
-import {RecipePhoto} from '../library/RecipePhoto';
-import {PinnedDetails} from './PinnedDetails';
-import {KeyFacts} from '../library/KeyFacts';
-import {NutritionSummary} from '../library/NutritionSummary';
-import {navigate} from '../../navigation';
-import {rememberFilled} from '../week/filled';
-import {RoundForm} from './RoundForm';
+import {ErrorBox,useAction,useRead} from '../shopping/common';
+import {openPlan,rememberFilled} from '../week/filled';
+import {Deck,rangeText,VoteButtons,type Choice,type Round} from './Deck';
+import {Matches,OwnChoices} from './Results';
 
-type Summary=components['schemas']['RoundSummary'];
-type Round=components['schemas']['RoundView'];
-type Results=components['schemas']['RoundResults'];
+type Week=components['schemas']['VotingWeek'];
 type Member=components['schemas']['MemberResult'];
 type Filled=components['schemas']['FilledPlan'];
-type Choice='yes'|'favorite'|'maybe'|'no';
-const choices:Choice[]=['no','maybe','favorite','yes'];
 
-function toggle(values:string[],value:string,checked:boolean){return checked?[...new Set([...values,value])]:values.filter(id=>id!==value);}
+/** Says whether a week still needs a decision, and shows cards only while it does. */
+export function DiscoverView(){
+  const {me,selected}=useSession();const {t,language}=useI18n();const action=useAction();
+  const root=`/households/${selected}`;const timezone=me!.households.find(household=>household.id===selected)?.timezone??'Europe/Berlin';
+  const [weeks]=useState(()=>{const monday=mondayForInstant(new Date(),timezone);return [monday,addDays(monday,7)];});
+  // From Friday on people shop and cook for the week after.
+  const [start,setStart]=useState(()=>weeks[weekdayForInstant(new Date(),timezone)>=4?1:0]);
+  const [version,setVersion]=useState(0);const [options,setOptions]=useState(false);const [changing,setChanging]=useState('');
+  const read=useRead<Week>(`${root}/rounds/week?week_start=${start}`,version);const members=useRead<Member[]>(root+'/members');
+  const week=read.data,round=week?.round??null,plan=week?.plan??null;
+  const voting=round?.status==='vote'&&round.state==='open'&&round.eligible&&plan?.state!=='confirmed';
+  const path=round&&`${root}/rounds/${round.id}`;
 
-export function DiscoverView() {
-  const {me,selected,clear,refresh}=useSession();const {t,language}=useI18n();
-  const prefix=`/households/${selected}/rounds`;
-  const [summaries,setSummaries]=useState<Summary[]>([]);const [roundId,setRoundId]=useState('');
-  const [round,setRound]=useState<Round|null>(null);const [results,setResults]=useState<Results|null>(null);
-  const [members,setMembers]=useState<Member[]>([]);
-  const [voterIds,setVoterIds]=useState<string[]>([]);
-  const initialWeek=mondayForInstant(new Date(),me?.households.find(h=>h.id===selected)?.timezone??'Europe/Berlin');
-  const [creating,setCreating]=useState(false);const [editing,setEditing]=useState(false);
-  const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const busyRef=useRef(false);
-  const [error,setError]=useState<unknown>(null);const [lastVote,setLastVote]=useState<string|null>(null);
-  const [version,setVersion]=useState(0);const [roundVersion,setRoundVersion]=useState(0);
-  const alive=useRef(true);const gesture=useRef<{x:number;y:number;id:number}|null>(null);
-  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
-  function failed(reason:unknown) {
-    if(!alive.current)return;
-    setError(reason);
-    if(reason instanceof ApiError && reason.status===401)clear();
-    if(reason instanceof ApiError && reason.status===404)void refresh().catch(()=>{});
-  }
-  useEffect(()=>{
-    const controller=new AbortController();setLoading(true);setError(null);
-    Promise.all([
-      apiRequest<Summary[]>(prefix,{signal:controller.signal}),
-      apiRequest<Member[]>(`/households/${selected}/members`,{signal:controller.signal}),
-    ]).then(([rounds,people])=>{
-      if(controller.signal.aborted)return;
-      setSummaries(rounds);setMembers(people);
-      setRoundId(previous=>rounds.some(r=>r.id===previous)?previous:rounds[0]?.id??'');
-      setVoterIds(people.map(person=>person.membership_id));
-    },reason=>{if(!controller.signal.aborted)failed(reason);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
-    return()=>controller.abort();
-  },[selected,version]);
-  useEffect(()=>{
-    setRound(null);setDetail(false);setResults(null);setLastVote(null);setEditing(false);
-    if(!roundId)return;
-    const controller=new AbortController();
-    Promise.all([apiRequest<Round>(prefix+'/'+roundId,{signal:controller.signal}),apiRequest<Results>(prefix+'/'+roundId+'/results',{signal:controller.signal})]).then(([value,result])=>{
-      if(controller.signal.aborted)return;
-      setRound(value);setResults(result);setVoterIds(value.membership_ids);
-    },reason=>{if(!controller.signal.aborted)failed(reason);});
-    return()=>controller.abort();
-  },[roundId,roundVersion]);
-  async function act(action:()=>Promise<void>){
-    if(busyRef.current)return;busyRef.current=true;setBusy(true);setError(null);
-    try{await action();}catch(reason){failed(reason);}finally{busyRef.current=false;if(alive.current)setBusy(false);}
-  }
-  async function loadRound(id:string){
-    const [value,result]=await Promise.all([apiRequest<Round>(prefix+'/'+id),apiRequest<Results>(prefix+'/'+id+'/results')]);
-    if(alive.current){setRound(value);setResults(result);if(!editing)setVoterIds(value.membership_ids);setSummaries(previous=>previous.map(item=>item.id===id?value:item));}
-  }
-  function created(value:Round){setSummaries(previous=>[value,...previous]);setRoundId(value.id);setCreating(false);scrollPage(0);}
-  function fillWeek(){
-    if(!round)return;
-    void act(async()=>{
-      rememberFilled(selected,await apiRequest<Filled>(prefix+'/'+round.id+'/plan',{method:'POST'},me!.csrf_token));
-      if(alive.current)navigate('week',selected);
-    });
-  }
-  function vote(choice:Choice){
-    if(!round||!next||round.state!=='open'||!round.eligible)return;
-    const id=next.id;void act(async()=>{
-      await apiRequest(prefix+'/'+round.id+'/votes/'+id,{method:'PUT',body:JSON.stringify({choice})},me!.csrf_token);
-      await loadRound(round.id);if(alive.current)setLastVote(id);
-    });
-  }
-  const [detail,setDetail]=useState(false);
-  const dragged=useRef(false);
-  const next=round?.recipes.find(recipe=>!round.own_votes[recipe.id]);
-  const upcoming=round?.recipes.find(recipe=>recipe.id!==next?.id&&!round.own_votes[recipe.id]);
-  const playing=round?.state==='open'&&round.eligible&&next&&!creating;
   // The home screen app has no browser bar: let the status bar continue the dark photo.
-  const visible=useNavigation().destination==='discover';const immersive=!!playing&&visible;
+  const visible=useNavigation().destination==='discover';const immersive=voting&&visible;
   useEffect(()=>{
     if(!immersive)return;
     const meta=document.createElement('meta');meta.name='theme-color';meta.content='#1f0b05';document.head.prepend(meta);
     return()=>meta.remove();
   },[immersive]);
-  function pointerDown(event:PointerEvent){
-    if(event.button!==0||!event.isPrimary||busy)return;
-    dragged.current=false;
-    gesture.current={x:event.clientX,y:event.clientY,id:event.pointerId};
-    event.currentTarget.setPointerCapture(event.pointerId);
+  // The others vote on their own devices, so results arrive without a refresh button.
+  useEffect(()=>{
+    if(!visible||voting)return;
+    const update=()=>{if(!document.hidden)setVersion(value=>value+1);};
+    const timer=round?.status==='waiting'?window.setInterval(update,15000):undefined;
+    document.addEventListener('visibilitychange',update);
+    return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',update);};
+  },[visible,voting,round?.status]);
+
+  function show(value:Round){read.setData(previous=>previous&&previous.week_start===value.week_start?{...previous,round:value}:previous);}
+  function send(url:string,method:string,body?:object){return apiRequest<Round>(url,{method,...(body&&{body:JSON.stringify(body)})},me!.csrf_token);}
+  function vote(recipe:string,choice:Choice|null){
+    void action.run(async()=>{
+      await send(`${path}/votes/${recipe}`,choice?'PUT':'DELETE',choice?{choice}:undefined);
+      return apiRequest<Round>(path!);
+    },value=>{setChanging('');show(value);if(value.status!=='vote')scrollPage(0);});
   }
-  function direction(dx:number,dy:number):Choice|null{
-    if(Math.max(Math.abs(dx),Math.abs(dy))<60)return null;
-    if(Math.abs(dx)>Math.abs(dy)*1.25)return dx>0?'yes':'no';
-    if(Math.abs(dy)>Math.abs(dx)*1.25)return dy<0?'favorite':'maybe';
-    return null;
+  function begin(){void action.run(()=>send(root+'/rounds','POST',{week_start:start}),value=>{show(value);scrollPage(0);});}
+  function more(){void action.run(()=>send(path+'/more','POST'),value=>{show(value);scrollPage(0);});}
+  function takePart(ids:string[]){void action.run(()=>send(path!,'PATCH',{expected_revision:round!.revision,membership_ids:ids}),show);}
+  function fill(){void action.run(()=>apiRequest<Filled>(path+'/plan',{method:'POST'},me!.csrf_token),value=>{rememberFilled(selected,value);navigate('week',selected);});}
+  function choose(monday:string){setStart(monday);setOptions(false);scrollPage(0);}
+
+  const editable=round?.state==='open'&&plan?.state!=='confirmed';
+  const own=members.data?.find(member=>member.user_id===me!.user_id)?.membership_id;
+  const amounts=<a href={destinationHref('admin')}>{t('discover.amounts')}</a>;
+  const undo=editable&&round.eligible&&round.own_choices.length>0&&<button className="icon-button undo-vote" aria-label={t('discover.undo')} title={t('discover.undo')} disabled={action.busy}
+    onClick={()=>vote(round.own_choices[0].recipe.id,null)}><Icon name="undo"/></button>;
+  const picker=<div className="segments" role="group" aria-label={t('discover.week')}>{weeks.map((monday,index)=>
+    <button key={monday} type="button" aria-pressed={monday===start} onClick={()=>choose(monday)}>{t(index?'discover.nextWeek':'discover.thisWeek')} <small>{formatWeek(monday,language)}</small></button>)}</div>;
+  const changed=round?.own_choices.find(item=>item.recipe.id===changing);
+  const results=round&&<><Matches round={round} household={selected}/><OwnChoices round={round} onChange={editable&&round.eligible?setChanging:undefined}/></>;
+  const found=!!round?.groups.some(group=>group.found.length);
+
+  function state():ReactNode{
+    if(!week)return !read.error&&<p role="status">{t('library.loading')}</p>;
+    if(plan)return <>
+      <State icon="check" title={t('discover.set')} hint={t(plan.state==='confirmed'?'discover.setHint':'discover.draftHint')}>
+        <button onClick={()=>{openPlan(selected,plan.id);navigate('week',selected);}}>{t('discover.openPlan')}</button>
+        {start===weeks[0]&&<button className="secondary" onClick={()=>choose(weeks[1])}>{t('discover.planNext')}</button>}
+        {plan.state==='draft'&&round?.more_available&&<button className="secondary" disabled={action.busy} onClick={more}>{t('discover.more')}</button>}
+        {plan.state==='draft'&&round?.progress.complete&&found&&<button className="secondary" disabled={action.busy} onClick={fill}>{t('fill.refill')}</button>}
+      </State>
+      {round&&<details className="vote-record"><summary>{t('discover.record')}</summary>{results}</details>}
+    </>;
+    if(!round){
+      const unusable=week.without_servings>0&&week.goals.some(goal=>goal.available<goal.needed);
+      return <State icon="discover" title={t('discover.question')} hint={week.goals.length===0?t('discover.noGoals'):week.swipes.most===0?t('discover.noRecipes'):t('discover.startHint',{range:rangeText(week.swipes)})}>
+        <ul className="goals">{week.goals.map(goal=><li key={goal.dish_type}><b>{goal.needed}</b> {t(goal.needed===1?`dish.${goal.dish_type}`:`discover.goal.${goal.dish_type}`)}</li>)}</ul>
+        {week.swipes.most>0?<button disabled={action.busy} onClick={begin}>{t('discover.start')}</button>:week.goals.length>0&&<a href={destinationHref('library',selected)}>{t('library.back')}</a>}
+        {unusable&&<p className="muted">{t('discover.withoutServings',{count:week.without_servings})}</p>}
+        <p>{amounts}</p>
+      </State>;
+    }
+    const names=members.data?.filter(member=>round.progress.waiting_for.includes(member.membership_id)).map(member=>member.login).join(', ')??'';
+    return <>
+      {!round.eligible&&round.state==='open'&&<p className="notice join">{t('discover.notVoter')} {own&&<button disabled={action.busy} onClick={()=>takePart([...round.membership_ids,own])}>{t('discover.join')}</button>}</p>}
+      {round.status==='ready'?<State icon="spark" title={t('discover.match')} hint={t('discover.readyHint')}><button disabled={action.busy} onClick={fill}>{t('fill.action')}</button></State>
+        :round.status==='short'?<State icon="discover" title={t('discover.short')} hint={t(round.more_available?'discover.shortHint':'discover.shortEnd')}>
+          {round.more_available&&<button disabled={action.busy} onClick={more}>{t('discover.more')}</button>}
+          {found&&<button className={round.more_available?'secondary':undefined} disabled={action.busy} onClick={fill}>{t('fill.some')}</button>}
+        </State>
+        :<State icon="clock" title={t(round.eligible?'discover.waiting':'discover.pending')} hint={t('discover.waitingFor',{names})}/>}
+      {results}
+    </>;
   }
-  function pointerMove(event:PointerEvent<HTMLButtonElement>){
-    const start=gesture.current;
-    if(!start||start.id!==event.pointerId)return;
-    const dx=event.clientX-start.x,dy=event.clientY-start.y;
-    if(Math.hypot(dx,dy)>9)dragged.current=true;
-    const card=event.currentTarget;
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      card.style.transform=`translate(${dx*.32}px,${dy*.32}px) rotate(${dx*.035}deg)`;
-    const choice=direction(dx,dy);
-    card.querySelector('output')!.textContent=choice?t(`discover.${choice}`):'';
-  }
-  function pointerEnd(event:PointerEvent<HTMLButtonElement>){
-    const start=gesture.current;
-    if(!start||start.id!==event.pointerId)return;
-    gesture.current=null;
-    event.currentTarget.style.transform='';
-    event.currentTarget.querySelector('output')!.textContent='';
-    if(event.type==='pointercancel')return;
-    const choice=direction(event.clientX-start.x,event.clientY-start.y);
-    if(choice){dragged.current=true;vote(choice);}
-  }
-  const undo=lastVote&&round?.state==='open'&&<button className="icon-button undo-vote" aria-label={t('discover.undo')} title={t('discover.undo')} disabled={busy}
-    onClick={()=>void act(async()=>{await apiRequest(prefix+'/'+round.id+'/votes/'+lastVote,{method:'DELETE'},me!.csrf_token);await loadRound(round.id);if(alive.current)setLastVote(null);})}><Icon name="undo"/></button>;
-  const count=round?Object.keys(round.own_votes).length+1:0;
-  const actions=<div className="vote-actions">{choices.map(choice=>
-    <button key={choice} disabled={busy} onClick={()=>{setDetail(false);vote(choice);}} data-choice={choice}>
-      <span><Icon name={choice==='favorite'?'fav':choice} size={26}/></span>{t(choice==='no'?'discover.skip':`discover.${choice}`)}
-    </button>)}</div>;
-  const matched=results?.progress.complete&&results.items.some(item=>item.status==='matched');
-  const fillable=results?.progress.complete&&results.items.some(item=>item.status==='matched'||item.status==='manual');
+
   return <section className="discover-view" aria-labelledby="discover-title">
-    {!playing&&<div className="section-heading"><h2 id="discover-title">{t('discover.title')}</h2>{undo}</div>}
-    {error!==null && <p role="alert">{errorText(error)} <button onClick={()=>{setVersion(v=>v+1);setRoundVersion(v=>v+1);}}>{t('actions.retry')}</button></p>}
-    {loading && <p role="status">{t('library.loading')}</p>}
-    {playing&&<div className="deck">
-      <div className="deck-heading">
-        <progress value={count} max={round.recipes.length} aria-label={t('discover.counter',{index:count,total:round.recipes.length})}/>
-        <h2 id="discover-title">{t('discover.title')}</h2>
-        <span>{count} / {round.recipes.length}</span>
-        {undo}
-        <button className="icon-button" title={t('discover.chooseRound')} aria-label={t('discover.chooseRound')}
-          onClick={()=>document.getElementById('active-round')?.focus()}><Icon name="sliders" size={20}/></button>
-      </div>
-      <div className="card-stack">{upcoming?.thumbnail_url&&<img key={upcoming.id} className="upcoming" src={upcoming.thumbnail_url} alt="" draggable={false}/>}
-      <button key={next.id} className="discovery-card" aria-describedby="gesture-hint" title={t('discover.details')}
-        onClick={e=>{if(!e.detail||!dragged.current)setDetail(true);}}
-        onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd}>
-        <RecipePhoto url={next.thumbnail_url} title={next.title} decorative/>
-        <span className="dish-caption">
-          <span className="dish-tag">{next.emojis.slice(0,3).join(' ')} {next.tags[0]}</span>
-          <span className="dish-title" aria-live="polite">{next.title}</span>
-          <KeyFacts minutes={next.total_min} nutrition={next.nutrition}/>
-          {next.nutrition.status!=='complete'&&<span className="dish-warning">{t(next.nutrition.status==='needs_review'?'nutrition.review':next.nutrition.status==='partial'?'nutrition.partialDay':'nutrition.unknown')}</span>}
-          <span className="details-icon"><Icon name="info"/><span className="sr">{t('discover.details')}</span></span>
-        </span>
-        <output aria-hidden="true"/>
-      </button></div>
-      {actions}
-      {detail&&<Sheet title={next.title} onClose={()=>setDetail(false)}>
-        <KeyFacts minutes={next.total_min} nutrition={next.nutrition}/>
-        <div className="tags">{next.tags.map(tag=><span key={tag}>{tag}</span>)}{next.manual_tags?.map(tag=><span key={tag}>{t(`nutrition.manual.${tag}`)}</span>)}</div>
-        <p>{next.servings===null?t('library.unknownServings'):t('servings',{count:Number(next.servings)})}</p>
-        {next.active_min!=null&&<p>{t('library.activeTime',{time:t('time.minutes',{count:next.active_min})})}</p>}
-        <NutritionSummary value={next.nutrition} details/>
-        <PinnedDetails key={next.id} household={selected} round={round.id} recipe={next.id}/>
-        {actions}
-      </Sheet>}
-    </div>}
-    {round&&!playing&&!creating&&<>
-      <p className="muted">{t('discover.round',{date:formatDate(round.week_start,language)})}</p>
-      {round.eligible&&!next&&round.state==='open'&&!results?.progress.complete&&<div className="saved"><h3>{t('discover.waiting')}</h3><p>{t('discover.waitingHint')}</p></div>}
-      <div className="round-results">{matched&&<p className="cheer" role="status"><Icon name="spark"/>{t('discover.match')}</p>}{fillable&&<><button className="fill-week" disabled={busy} onClick={fillWeek}><Icon name="week" size={19}/> {t('fill.action')}</button><p className="muted">{t('fill.hint')}</p></>}<h3>{t('discover.results')}</h3>
-        {!results?.progress.complete ? <p>{t('discover.pending')}</p> : <ul>{results.items.map(item=><li key={item.recipe_id} className={item.status==='matched'?'matched':undefined}><strong>{round.recipes.find(recipe=>recipe.id===item.recipe_id)?.title}</strong><p>{item.status && t(`discover.status.${item.status}`)}</p>{item.score!==null && <p>{t('discover.score',{score:formatNumber(item.score,language)})}</p>}</li>)}</ul>}
-      </div>
-    </>}
-    {!creating&&!loading && !summaries.length && <div className="empty-library"><h3>{t('discover.empty')}</h3><p>{t('discover.emptyHint')}</p></div>}
-    {!loading && <button className="new-round" onClick={()=>{scrollPage(0);setCreating(value=>!value);}}>{t(creating?'discover.cancel':'discover.start')}</button>}
-    {creating && <RoundForm household={selected} csrf={me!.csrf_token} members={members} initialWeek={initialWeek} onCreated={created}/>}
-    {!!summaries.length && <div className="round-selector"><label htmlFor="active-round">{t('discover.chooseRound')}</label><select disabled={busy} id="active-round" value={roundId} onChange={event=>{setRoundId(event.target.value);setError(null);scrollPage(0);}}>{summaries.map(value=><option key={value.id} value={value.id}>{t('discover.round',{date:formatDate(value.week_start,language)})} · {t(`discover.${value.state}`)}</option>)}</select></div>}
-    {roundId && !round && !error && <p role="status">{t('library.loading')}</p>}
-    {round && <div className="voting-round">
-      {playing&&<h3>{t('discover.round',{date:formatDate(round.week_start,language)})}</h3>}
-      <p className="round-progress" role="status">{t('discover.progress',{cast:round.progress.cast,total:round.progress.total})}</p><p className="muted">{t('discover.privacy')}</p>
-      <button className="secondary" disabled={busy} onClick={()=>void act(()=>loadRound(round.id))}>{t('discover.refresh')}</button>
-      {round.state==='closed' ? <p className="notice">{t('discover.closedHint')}</p> : <>
-        <details className="participant-editor" open={editing} onToggle={event=>setEditing(event.currentTarget.open)}><summary>{t('discover.editVoters')}</summary><form onSubmit={event=>{event.preventDefault();void act(async()=>{await apiRequest(prefix+'/'+round.id,{method:'PATCH',body:JSON.stringify({expected_revision:round.revision,membership_ids:voterIds})},me!.csrf_token);await loadRound(round.id);if(alive.current)setEditing(false);});}}>
-          <fieldset><legend>{t('discover.voters')}</legend>{members.map(member=><label key={member.membership_id}><input type="checkbox" checked={voterIds.includes(member.membership_id)} onChange={e=>setVoterIds(previous=>toggle(previous,member.membership_id,e.target.checked))}/>{t('discover.selectVoter',{login:member.login})}</label>)}</fieldset><button disabled={busy}>{t('discover.saveVoters')}</button>
-        </form></details>
-        {!round.eligible ? <p>{t('discover.notVoter')}</p> : next ? <>
-          <p id="gesture-hint" className="muted">{t('discover.gestures')}</p>
-          {!creating&&<button className="secondary" onClick={()=>{document.querySelector<HTMLButtonElement>('.discovery-card')?.focus();scrollPage(0);}}>{t('discover.gather')}</button>}
-        </> : null}
-      </>}
-      <ul className="own-choices">{round.recipes.filter(recipe=>round.own_votes[recipe.id]).map(recipe=><li key={recipe.id}><p>{t('discover.ownChoice',{title:recipe.title,choice:t(`discover.${round.own_votes[recipe.id]}`)})}</p>{round.state==='open' && round.eligible && <button className="secondary" disabled={busy} onClick={()=>void act(async()=>{await apiRequest(prefix+'/'+round.id+'/votes/'+recipe.id,{method:'DELETE'},me!.csrf_token);await loadRound(round.id);if(alive.current)setLastVote(null);})}>{t('discover.editChoice',{title:recipe.title})}</button>}</li>)}</ul>
-      {round.state==='open' && results?.progress.complete && <button disabled={busy} onClick={()=>void act(async()=>{await apiRequest(prefix+'/'+round.id+'/close',{method:'POST',body:JSON.stringify({expected_revision:round.revision})},me!.csrf_token);await loadRound(round.id);if(alive.current)setLastVote(null);})}>{t('discover.close')}</button>}
-    </div>}
+    {!voting&&<><div className="section-heading"><h2 id="discover-title">{t('discover.title')}</h2><div className="toolbar">{!plan&&undo}
+      {editable&&!plan&&<button className="icon-button" title={t('discover.options')} aria-label={t('discover.options')} onClick={()=>setOptions(true)}><Icon name="sliders" size={20}/></button>}</div></div>{picker}</>}
+    {read.error!=null&&<p role="alert">{errorText(read.error)} <button onClick={()=>setVersion(value=>value+1)}>{t('actions.retry')}</button></p>}
+    <ErrorBox error={action.error}/>
+    {voting?<Deck household={selected} round={round} busy={action.busy} undo={undo} onVote={vote} onOptions={()=>setOptions(true)}/>:state()}
+    {options&&round&&<Sheet title={t('discover.options')} onClose={()=>setOptions(false)}>
+      {picker}
+      <fieldset><legend>{t('discover.voters')}</legend>{members.data?.map(member=>{
+        const active=round.membership_ids.includes(member.membership_id);
+        return <label key={member.membership_id}><input type="checkbox" checked={active} disabled={action.busy||active&&round.membership_ids.length===1}
+          onChange={()=>takePart(active?round.membership_ids.filter(id=>id!==member.membership_id):[...round.membership_ids,member.membership_id])}/>{member.login}</label>;})}</fieldset>
+      <p className="muted">{t('discover.gestures')}</p>
+      <p>{amounts}</p>
+    </Sheet>}
+    {changed&&<Sheet title={changed.recipe.title} onClose={()=>setChanging('')}><VoteButtons busy={action.busy} current={changed.choice} onVote={choice=>vote(changed.recipe.id,choice)}/></Sheet>}
   </section>;
+}
+
+function State({icon,title,hint,children}:{icon:SymbolName;title:string;hint:string;children?:ReactNode}){
+  return <div className="week-state"><Icon name={icon} size={30}/><div role="status"><h3>{title}</h3><p>{hint}</p></div>{children}</div>;
 }

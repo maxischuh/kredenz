@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import type {Plugin} from 'vite';
+import packageInfo from './package.json' with {type:'json'};
 import react from '@vitejs/plugin-react';
 
 function offlineShell():Plugin{return {
@@ -22,6 +23,7 @@ self.addEventListener('fetch',event=>{
 };}
 
 export default defineConfig({
+  define: {__APP_VERSION__: JSON.stringify(packageInfo.version)},
   plugins: [react(),offlineShell()],
   cacheDir: process.env.KREDENZ_VITE_CACHE_DIR ?? 'node_modules/.vite',
   server: {watch:process.env.KREDENZ_VITE_POLLING==='1'?{usePolling:true}:undefined, proxy: { '/api': {target:process.env.KREDENZ_DEV_API_TARGET ?? 'http://127.0.0.1:8000',ws:true} } },
