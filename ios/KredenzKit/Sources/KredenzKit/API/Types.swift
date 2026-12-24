@@ -4187,6 +4187,41 @@ extension Components {
                 case items
             }
         }
+        /// - Remark: Generated from `#/components/schemas/RoundSummary`.
+        public struct RoundSummary: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/RoundSummary/id`.
+            public var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/RoundSummary/revision`.
+            public var revision: Swift.Int
+            /// - Remark: Generated from `#/components/schemas/RoundSummary/week_start`.
+            public var weekStart: Swift.String
+            /// - Remark: Generated from `#/components/schemas/RoundSummary/state`.
+            public var state: Swift.String
+            /// Creates a new `RoundSummary`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - revision:
+            ///   - weekStart:
+            ///   - state:
+            public init(
+                id: Swift.String,
+                revision: Swift.Int,
+                weekStart: Swift.String,
+                state: Swift.String
+            ) {
+                self.id = id
+                self.revision = revision
+                self.weekStart = weekStart
+                self.state = state
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case revision
+                case weekStart = "week_start"
+                case state
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/RoundView`.
         public struct RoundView: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/RoundView/id`.
@@ -4863,6 +4898,77 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case least
                 case most
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/TargetPatch`.
+        public struct TargetPatch: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/TargetPatch/expected_revision`.
+            public var expectedRevision: Swift.Int
+            /// - Remark: Generated from `#/components/schemas/TargetPatch/kcal`.
+            public var kcal: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/TargetPatch/protein_g`.
+            public var proteinG: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/TargetPatch/fibre_g`.
+            public var fibreG: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/TargetPatch/share_with_planner`.
+            public var shareWithPlanner: Swift.Bool?
+            /// Creates a new `TargetPatch`.
+            ///
+            /// - Parameters:
+            ///   - expectedRevision:
+            ///   - kcal:
+            ///   - proteinG:
+            ///   - fibreG:
+            ///   - shareWithPlanner:
+            public init(
+                expectedRevision: Swift.Int,
+                kcal: Swift.String? = nil,
+                proteinG: Swift.String? = nil,
+                fibreG: Swift.String? = nil,
+                shareWithPlanner: Swift.Bool? = nil
+            ) {
+                self.expectedRevision = expectedRevision
+                self.kcal = kcal
+                self.proteinG = proteinG
+                self.fibreG = fibreG
+                self.shareWithPlanner = shareWithPlanner
+            }
+            public enum CodingKeys: String, CodingKey {
+                case expectedRevision = "expected_revision"
+                case kcal
+                case proteinG = "protein_g"
+                case fibreG = "fibre_g"
+                case shareWithPlanner = "share_with_planner"
+            }
+            public init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                self.expectedRevision = try container.decode(
+                    Swift.Int.self,
+                    forKey: .expectedRevision
+                )
+                self.kcal = try container.decodeIfPresent(
+                    Swift.String.self,
+                    forKey: .kcal
+                )
+                self.proteinG = try container.decodeIfPresent(
+                    Swift.String.self,
+                    forKey: .proteinG
+                )
+                self.fibreG = try container.decodeIfPresent(
+                    Swift.String.self,
+                    forKey: .fibreG
+                )
+                self.shareWithPlanner = try container.decodeIfPresent(
+                    Swift.Bool.self,
+                    forKey: .shareWithPlanner
+                )
+                try decoder.ensureNoAdditionalProperties(knownKeys: [
+                    "expected_revision",
+                    "kcal",
+                    "protein_g",
+                    "fibre_g",
+                    "share_with_planner"
+                ])
             }
         }
         /// - Remark: Generated from `#/components/schemas/TargetView`.

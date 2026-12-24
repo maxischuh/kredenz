@@ -37,3 +37,20 @@ final class ShoppingLookTests: KredenzTestCase {
         app.buttons["Liste und Laden"].firstMatch.tap(); sleep(1); picture("shopping-options")
     }
 }
+
+final class WeekLookTests: KredenzTestCase {
+    @MainActor func testWeek() {
+        let app = start(as: "demo")
+        open(.week)
+        let meals = app.buttons.matching(identifier: "meal")
+        _ = waitFor(meals.firstMatch)
+        sleep(2); picture("week")
+        app.swipeUp(); app.swipeUp(); sleep(1); picture("week-bottom")
+        app.swipeDown(); app.swipeDown(); app.swipeDown()
+        meals.element(boundBy: 0).tap()
+        sleep(2); picture("meal")
+        waitFor(app.buttons["record-cooked"]).tap()
+        sleep(2); picture("cooked")
+        app.swipeUp(); sleep(1); picture("cooked-bottom")
+    }
+}

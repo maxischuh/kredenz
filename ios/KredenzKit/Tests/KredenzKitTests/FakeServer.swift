@@ -13,6 +13,7 @@ actor FakeServer: Transport {
     var requests: [URLRequest] = []
     var ownChoices: [[String: Any]] = []
     var foodRevision = 1
+    var draft = Fixtures.plan([])
 
     init() { item = Fixtures.item }
 
@@ -24,6 +25,7 @@ actor FakeServer: Transport {
     }
     func change(_ changes: [String: Any]) { item.merge(changes) { _, new in new }; item["revision"] = item["revision"] as! Int + 1 }
     func vote(_ choice: String, for recipe: String) { ownChoices = [["dish_type": "main", "recipe": Self.card(recipe), "choice": choice]] }
+    func set(draft: Plan) { self.draft = draft }
     var checked: Bool { item["checked"] as! Bool }
 
     static func card(_ id: String) -> Any { try! JSONSerialization.jsonObject(with: JSONEncoder().encode(Fixtures.card(id))) }
@@ -38,6 +40,7 @@ actor FakeServer: Transport {
         let data = value is NSNull ? Data() : try JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed)
         return (data, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
     }
+    private func json(_ value: some Encodable) -> Any { try! JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) }
     private func answer(_ request: URLRequest) -> (Int, Any) {
         let path = request.url!.path().replacing("/api/v1", with: ""), method = request.httpMethod!
         let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
@@ -75,6 +78,16 @@ actor FakeServer: Transport {
         case ("GET", "/households/h/rounds/r"):
             return (200, ["id": "r", "revision": 1, "week_start": "2027-01-04", "state": "open", "membership_ids": ["m"], "eligible": true, "status": "open", "remaining": ["least": 1, "most": 1], "queue": [],
                           "groups": [], "own_choices": ownChoices, "progress": ["complete": false, "waiting_for": []], "more_available": false])
+        case ("GET", "/households/h/rounds/week"):
+            return (200, ["week_start": "2027-01-04", "goals": [], "swipes": ["least": 1, "most": 1], "without_servings": 0, "plan": NSNull(), "round": answer(URLRequest(url: URL(string: "http://nas.local:8080/api/v1/households/h/rounds/r")!)).1])
+        case ("GET", "/households/h/plans/plan"): return (200, json(draft))
+        case ("PATCH", "/households/h/plans/plan"):
+            guard body["expected_revision"] as? Int == draft.revision else { return (409, Self.error("STALE_REVISION")) }
+            for meal in body["meals"] as? [[String: Any]] ?? [] {
+                draft.meals[draft.meals.firstIndex { $0.id == meal["id"] as? String }!].localDate = meal["local_date"] as! String
+            }
+            draft.revision += 1
+            return done("plan \(draft.revision)", json(draft))
         case ("PUT", _) where path.hasPrefix("/households/h/rounds/r/votes/"):
             vote(body["choice"] as! String, for: request.url!.lastPathComponent)
             return done("vote \(body["choice"]!)", ["ok": true])

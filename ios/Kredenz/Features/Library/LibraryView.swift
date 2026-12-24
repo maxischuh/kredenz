@@ -67,7 +67,7 @@ private struct LeadStory: View {
     }
 }
 struct RecipeRow: View {
-    var recipe: RecipeCard, zoom: Namespace.ID?
+    var recipe: RecipeCard, zoom: Namespace.ID? = nil
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {

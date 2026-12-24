@@ -37,11 +37,12 @@ import SwiftUI
 @Observable final class Router {
     enum Tab: Hashable { case discover, week, shopping, library }
     var tab = Tab.library
-    /// A plan another screen wants the week to show, with what could not be filled.
-    var plan: String?
-    var gaps: [Schemas.WeekGap] = []
+    /// A plan another screen, or a UI test, wants the week to show, with what could not be filled.
+    var plan = UserDefaults.standard.string(forKey: "plan")
+    private(set) var gaps: [Schemas.WeekGap] = []
+    private(set) var gapsPlan: String?
     /// The week Discover should open on, for example after a wish.
     var week: String?
     var settings = false
-    func openWeek(_ plan: String? = nil, gaps: [Schemas.WeekGap] = []) { self.plan = plan; self.gaps = gaps; tab = .week }
+    func openWeek(_ plan: String? = nil, gaps: [Schemas.WeekGap] = []) { self.plan = plan; if !gaps.isEmpty { self.gaps = gaps; gapsPlan = plan }; tab = .week }
 }

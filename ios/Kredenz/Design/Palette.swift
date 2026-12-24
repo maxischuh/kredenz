@@ -9,7 +9,9 @@ extension Color {
             let (rgb, alpha) = value > 0xffffff ? (value >> 8, CGFloat(value & 0xff) / 255) : (value, 1)
             return UIColor(red: CGFloat(rgb >> 16 & 0xff) / 255, green: CGFloat(rgb >> 8 & 0xff) / 255, blue: CGFloat(rgb & 0xff) / 255, alpha: alpha)
         }
-        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? color(dark) : color(light) })
+        let day = color(light), night = color(dark)
+        // iOS may ask for the color while drawing on another thread, so this closure must not belong to the main actor.
+        self.init(uiColor: UIColor { @Sendable traits in traits.userInterfaceStyle == .dark ? night : day })
     }
     static let page = Color(0xfef2f2, 0x341308)
     static let ink = Color(0x7c2d12, 0xfef2f2)
@@ -29,6 +31,9 @@ extension Color {
     static let rule = Color(0x7c2d12, 0xfef2f2a6)
     /// The shade under text on a photo, the same in both appearances.
     static let photoShade = Color(0x1f0b05, 0x1f0b05)
+    /// Behind a Discover card without a photo.
+    static let plate = Color(0xae510f, 0xae510f)
+    static let plateRim = Color(0x57200d, 0x57200d)
     static let onPhoto = Color(0xfef2f2, 0xfef2f2)
 
     /// The colors people choose for themselves. They mark who bought something.

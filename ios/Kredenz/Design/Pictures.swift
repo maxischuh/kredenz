@@ -61,16 +61,16 @@ import SwiftUI
 
 /// A picture that fills its frame, or a quiet placeholder.
 struct Photo: View {
-    var url: String?, pixels: Int, label: String?
+    var url: String?, pixels: Int, label: String?, empty: Color
     @Environment(Session.self) private var session
     @State private var image: UIImage?
     /// `small` is for rows; `large` for the edge-to-edge picture of a recipe.
     static let small = 300, large = 1600
-    init(_ url: String?, pixels: Int = Photo.small, label: String? = nil) { self.url = url; self.pixels = pixels; self.label = label }
+    init(_ url: String?, pixels: Int = Photo.small, label: String? = nil, empty: Color = .soft) { self.url = url; self.pixels = pixels; self.label = label; self.empty = empty }
 
     var body: some View {
         // The empty color gives the frame; the picture itself never pushes it wider.
-        Color.soft
+        empty
             .overlay {
                 if let image = image ?? Pictures.shared.ready(url, pixels) { Image(uiImage: image).resizable().scaledToFill().transition(.opacity) }
                 else { IconView(.bowl, size: pixels == Photo.small ? 26 : 54).foregroundStyle(Color.outline.opacity(0.7)) }

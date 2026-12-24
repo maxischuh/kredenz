@@ -2,6 +2,6 @@
  "MemberResult", "AvatarInput", "AvatarResult",
  "WebImport", "WebImportResult", "RecipeList", "RecipeDetail", "FactsBody", "FactsView", "RecipePatch",
  "RoundCreate", "RoundView", "VotingWeek", "WishBody", "FilledPlan", "RoundPatch", "ExpectedRevision", "VoteBody", "VoteView", "RoundResults",
- "PlanSummary", "PlanCreate", "PlanView", "PlanPatch", "PlanConfirm", "SharedPart", "ProductionSummary", "PersonalWeekNutrition",
+ "RoundSummary", "PlanSummary", "PlanCreate", "PlanView", "PlanPatch", "PlanConfirm", "SharedPart", "ProductionSummary", "PersonalWeekNutrition", "TargetPatch",
  "LotView", "ShoppingView", "RecalculateBody", "StoreView", "ManualItemCreate", "ManualItemPatch", "ShoppingItemView", "CheckItemBody",
  "BatchBody", "BatchView", "FinishedView", "CookingInputsView", "OutcomeView", "OutcomeBody", "ConsumptionBody", "FoodUpdate"]
