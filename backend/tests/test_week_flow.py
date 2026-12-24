@@ -233,7 +233,8 @@ def test_recent_and_rejected_dishes_come_last_and_open_matches_first(imports_api
 def test_lunch_follows_dinner_and_skips_a_dish_that_does_not_keep(imports_api):
     _, _, ids, _, a = imports_api
     root = f'/api/v1/households/{ids["x"]}'
-    send(a, ids['x'], *(book(f'book:m:{index}', f'Hauptgericht {index}', servings={'amount': 4, 'basis': 'stated'}, good_leftover=index != 3) for index in range(8)))
+    # As many dishes as dinners: with more, the vote could end before the fresh one is dealt.
+    send(a, ids['x'], *(book(f'book:m:{index}', f'Hauptgericht {index}', servings={'amount': 4, 'basis': 'stated'}, good_leftover=index != 3) for index in range(7)))
     save_needs(a, root, breakfasts=0, snacks=0, desserts=0)
     path = begin(a, root, membership_ids=[str(ids['ax'])])
     swipe(a, path, lambda card: 'favorite' if card['recipe']['title'] == 'Hauptgericht 3' else 'yes')
