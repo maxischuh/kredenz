@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A native iPhone app with all four tabs and a cooking view. It opens without a connection, also over plain HTTP at home. It is not in the App Store yet; [build it yourself](docs/IOS.md#build).
 - Search the library by dish or ingredient, and narrow it by type, cuisine and total time.
 - Recipes have a cuisine such as Asian, Indian or Italian. Kredenz suggests it from clear signs; you can change it in the recipe or under "Sort recipes".
 - Wish for a certain dish in Discover or on its recipe page. It counts as your favourite and is the next card everyone else sees.

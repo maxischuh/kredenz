@@ -1,6 +1,6 @@
 # Mobile experience
 
-Kredenz is a phone-first web app. It uses real household data and [localized labels](I18N.md) throughout.
+Kredenz is a phone-first web app with a native [iPhone app](IOS.md) beside it. Both share the type, colors and tone described here; the iPhone app puts them into Apple's own tab bar, sheets, menus and gestures. Kredenz uses real household data and [localized labels](I18N.md) throughout.
 
 ## Brand
 

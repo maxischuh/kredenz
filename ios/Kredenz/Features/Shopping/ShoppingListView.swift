@@ -18,6 +18,8 @@ struct ShoppingListView: View {
         case options, questions, details(String), add(String)
         var id: String { switch self { case .options: "options"; case .questions: "questions"; case .details(let id): id; case .add: "add" } }
     }
+    /// Where the header ends and categories stay while their items scroll.
+    @State private var top: CGFloat = 0
     private struct Key: Hashable { var version: Int, epoch: Int }
 
     var body: some View {
@@ -42,6 +44,7 @@ struct ShoppingListView: View {
             }
             .listStyle(.plain).scrollContentBackground(.hidden).background(Color.page).environment(\.defaultMinListRowHeight, 1)
             .scrollDismissesKeyboard(.immediately)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY + $0.safeAreaInsets.top } action: { top = $0 }
             .safeAreaInset(edge: .bottom) { if value != nil { QuickAdd { sheet = .add($0) } } }
             .header(["/plans"])
             .refreshable { household.connect(asked: true); await household.refresh() }
@@ -96,7 +99,7 @@ struct ShoppingListView: View {
             }
             .buttonStyle(.plain).foregroundStyle(Color.muted).accessibilityHint(t("sync.retry"))
         }
-        .lineLimit(1).minimumScaleFactor(0.75)
+        .lineLimit(1).minimumScaleFactor(0.75).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
     private func progress(_ value: Shopping?, _ items: [ShoppingItem]) -> some View {
         let done = items.count(where: household.isChecked), complete = done == items.count && value?.stale != true && value?.conflicts.isEmpty == true && household.questions.isEmpty
@@ -135,10 +138,7 @@ struct ShoppingListView: View {
             return order == .orderedSame ? a.id < b.id : order == .orderedAscending
         }
     }
-    private func heading(_ title: String) -> some View {
-        SectionTitle(title).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12).padding(.bottom, 7).padding(.horizontal, .pagePadding)
-            .background(Color.page).overlay(alignment: .bottom) { Hairline(color: .rule).padding(.horizontal, .pagePadding) }.foregroundStyle(Color.ink).textCase(nil).listRowInsets(EdgeInsets())
-    }
+    private func heading(_ title: String) -> some View { CategoryHeading(title: title, top: top).listRowInsets(EdgeInsets()) }
     private func row(_ item: ShoppingItem, _ value: Shopping) -> some View {
         let checked = household.isChecked(item), asks = household.questions.contains(item.id)
         let blocked = item.requiredQty == "0" || (!item.manual && value.stale)
@@ -188,6 +188,26 @@ struct ShoppingListView: View {
 enum Buyer { case me, other(Member) }
 
 /// List rows without the system's own insets, separators and backgrounds.
+/// A category in the list. While its items scroll below, it floats above them as a small capsule.
+private struct CategoryHeading: View {
+    var title: String, top: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var floating = false
+    var body: some View {
+        // The title keeps its full size in the layout, so nothing below moves when it shrinks.
+        SectionTitle(title).scaleEffect(floating ? 0.72 : 1)
+            .background {
+                GeometryReader { space in
+                    if floating { Color.clear.glassEffect(.regular, in: .capsule).frame(width: space.size.width * 0.72 + 32, height: 36).position(x: space.size.width / 2, y: space.size.height / 2).transition(.opacity) }
+                }
+            }
+            // In the middle it covers neither the names nor the amounts.
+            .offset(y: floating ? -6 : 0).frame(maxWidth: .infinity, alignment: floating ? .center : .leading).padding(.top, 12).padding(.bottom, 7)
+            .overlay(alignment: .bottom) { Hairline(color: .rule).opacity(floating ? 0 : 1) }
+            .padding(.horizontal, .pagePadding).foregroundStyle(Color.ink).textCase(nil)
+            .onGeometryChange(for: Bool.self) { [top] in $0.frame(in: .global).minY < top + 1 } action: { now in withAnimation(still ? nil : .snappy(duration: 0.2)) { floating = now } }
+    }
+}
 private struct PlainRow: ViewModifier {
     func body(content: Content) -> some View {
         content.listRowInsets(EdgeInsets(top: 0, leading: .pagePadding, bottom: 0, trailing: .pagePadding)).listRowSeparator(.hidden).listRowBackground(Color.clear)

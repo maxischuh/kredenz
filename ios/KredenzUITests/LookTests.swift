@@ -28,6 +28,12 @@ final class ShoppingLookTests: KredenzTestCase {
         if recalculate.waitForExistence(timeout: 4) { picture("shopping-stale"); recalculate.tap() }
         let item = waitFor(app.buttons.matching(identifier: "item").firstMatch)
         sleep(1); picture("shopping")
+        let from = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.7))
+        for (step, distance) in [-330.0, -60, -60, -200].enumerated() {
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(.init(dx: 0, dy: distance)), withVelocity: 300, thenHoldForDuration: 0.4)
+            picture("shopping-scroll-\(step)")
+        }
+        for _ in 0..<3 { app.swipeDown() }
         item.tap(); sleep(1); picture("shopping-ticked")
         item.swipeLeft(); sleep(1); picture("shopping-swipe")
         app.swipeDown()

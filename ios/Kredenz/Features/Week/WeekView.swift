@@ -250,17 +250,19 @@ struct DayLabel: View {
             Text(t.weekday(day)).font(.interface(14, .medium)).foregroundStyle(Color.highlight)
             Text(String(Int(day.suffix(2)) ?? 0)).font(.headline(28))
         }
-        .frame(width: 38).accessibilityElement().accessibilityLabel(t.weekday(day, wide: true) + ", " + t.date(day))
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge).fixedSize().frame(minWidth: 38).accessibilityElement().accessibilityLabel(t.weekday(day, wide: true) + ", " + t.date(day))
     }
 }
 private struct MealRow: View {
     var meal: Meal, plan: Plan, recipe: RecipeDetail?, outcome: Outcome?, first: Bool, zoom: Namespace.ID
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(\.t) private var t
     var body: some View {
         HStack(spacing: 14) {
             // Named once per day; VoiceOver hears it with every meal.
             DayLabel(day: meal.localDate).opacity(first ? 1 : 0)
-            Photo(recipe?.thumbnailUrl).frame(width: 66, height: 66).clipShape(.rect(cornerRadius: .radiusSmall)).matchedTransitionSource(id: meal.id, in: zoom)
+            // With very large text the words need the room.
+            if !size.isAccessibilitySize { Photo(recipe?.thumbnailUrl).frame(width: 66, height: 66).clipShape(.rect(cornerRadius: .radiusSmall)).matchedTransitionSource(id: meal.id, in: zoom) }
             VStack(alignment: .leading, spacing: 3) {
                 Text(meal.title).font(.headline(20)).tracking(-0.2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Text(subtitle).quiet(16).multilineTextAlignment(.leading)

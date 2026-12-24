@@ -37,6 +37,27 @@ struct PageTitle<Actions: View>: View {
         .padding(.top, 10)
     }
 }
+/// The name of a dish in capitals. The longest word decides the size, so no word ever breaks in two.
+struct DisplayTitle: View {
+    var title: String, size: CGFloat, alignment: TextAlignment
+    init(_ title: String, size: CGFloat = 38, alignment: TextAlignment = .leading) { self.title = title.uppercased(); self.size = size; self.alignment = alignment }
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var width: CGFloat?
+    var body: some View {
+        Text(title).font(.custom("Federo-Regular", fixedSize: fitting)).lineSpacing(-size / 16).multilineTextAlignment(alignment)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: alignment == .center ? .center : .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .accessibilityLabel(title.capitalized)
+    }
+    private var fitting: CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(min(type, .accessibility2)))
+        let wanted = UIFontMetrics(forTextStyle: .largeTitle).scaledValue(for: size, compatibleWith: traits)
+        guard let width, let font = UIFont(name: "Federo-Regular", size: wanted) else { return wanted }
+        let longest = title.split { $0 == " " || $0 == "-" }.map { ($0 + "-" as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        return longest > width ? wanted * width / longest : wanted
+    }
+}
 struct SectionTitle: View {
     var title: String
     init(_ title: String) { self.title = title }

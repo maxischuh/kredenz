@@ -1,0 +1,33 @@
+name: iPhone app
+on:
+  push:
+    branches: ['**']
+    paths: &paths
+      - ios/**
+      - backend/openapi.json
+      - frontend/src/i18n/*.json
+      - tests/fixtures/shared/**
+      - .github/workflows/ios.yml
+  pull_request:
+    paths: *paths
+permissions:
+  contents: read
+jobs:
+  verify:
+    # The image with Xcode 27.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Generated API types are current
+        run: python3 ios/Tools/APITypes/generate.py --check
+      - name: Package tests
+        working-directory: ios/KredenzKit
+        run: swift test
+      - name: Build the app and its UI tests
+        working-directory: ios
+        run: |
+          xcodebuild -project Kredenz.xcodeproj -scheme Kredenz -destination 'generic/platform=iOS Simulator' -quiet build-for-testing
+          xcodebuild -project Kredenz.xcodeproj -scheme Kredenz -configuration Release -destination 'generic/platform=iOS' -quiet CODE_SIGNING_ALLOWED=NO build

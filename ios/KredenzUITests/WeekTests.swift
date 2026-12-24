@@ -19,7 +19,7 @@ final class WeekTests: KredenzTestCase {
 
     @MainActor func testMealsMoveByDraggingAndTradePlaces() async throws {
         let person = try await Person("demo"), plan = try await draft(person), id = plan["id"] as! String, before = days(plan)
-        let app = start(as: "demo", language: nil, ["-plan", id])
+        let app = start(as: "demo", ["-plan", id])
         open(.week)
         func row(_ title: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "identifier == 'meal' AND label CONTAINS %@", title)).firstMatch }
         _ = waitFor(row("Curry"))

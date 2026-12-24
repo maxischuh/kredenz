@@ -59,7 +59,7 @@ private struct LeadStory: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Tags(recipe: recipe)
-            Text(recipe.title.uppercased()).font(.display(38)).lineSpacing(-2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            DisplayTitle(recipe.title)
             if recipe.thumbnailUrl != nil { Photo(recipe.thumbnailUrl, pixels: 900).aspectRatio(4 / 3, contentMode: .fit).clipShape(.rect(cornerRadius: .radius)).matchedTransitionSource(id: recipe.id, in: zoom) }
             KeyFacts(minutes: recipe.totalMin, nutrition: recipe.nutrition).padding(.top, 4)
         }

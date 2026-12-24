@@ -219,18 +219,22 @@ private struct StateBox<Actions: View>: View {
 struct WeekPicker: View {
     var start: String, open: (String) -> Void
     @Environment(Household.self) private var household
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(\.t) private var t
     var body: some View {
-        HStack(spacing: 4) {
+        let large = size.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+        let corner: CGFloat = large ? .radius : 26
+        layout {
             ForEach(Array(VotingWeeks.both(household.timezone).enumerated()), id: \.element) { index, monday in
                 Button { open(monday) } label: {
                     VStack(spacing: 1) { Text(t(index == 0 ? "discover.thisWeek" : "discover.nextWeek")).font(.interface(15, .semibold)); Text(Format.weekRange(monday, t.language)).font(.quiet(15)) }
-                        .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 48).background(monday == start ? Color.surface : .clear, in: .capsule).contentShape(.capsule)
+                        .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 48).background(monday == start ? Color.surface : .clear, in: .rect(cornerRadius: corner)).contentShape(.rect)
                 }
                 .buttonStyle(.plain).accessibilityAddTraits(monday == start ? .isSelected : [])
             }
         }
-        .padding(4).background(Color.soft, in: .capsule).accessibilityElement(children: .contain).accessibilityLabel(t("discover.week"))
+        .padding(4).background(Color.soft, in: .rect(cornerRadius: corner + 4)).accessibilityElement(children: .contain).accessibilityLabel(t("discover.week"))
     }
 }
 private struct VoteOptions: View {

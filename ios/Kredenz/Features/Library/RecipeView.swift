@@ -59,7 +59,7 @@ struct RecipeView: View {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(spacing: 13) {
                     Tags(recipe: recipe, centered: true)
-                    Text(recipe.title.uppercased()).font(.display(38)).lineSpacing(-2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    DisplayTitle(recipe.title, alignment: .center).accessibilityAddTraits(.isHeader)
                     if let text = recipe.description, !text.isEmpty { Text(text).quiet(19).multilineTextAlignment(.center) }
                 }
                 .frame(maxWidth: .infinity)

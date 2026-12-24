@@ -27,6 +27,6 @@ Not implemented. No order or commitment.
 
 ## Clients
 
-- A native iOS app on the same API.
+- On the iPhone: adding a recipe from the share sheet, widgets and barcode capture.
 - Reminders for thawing, preparation and shopping.
 - Shared cooking with task assignments.

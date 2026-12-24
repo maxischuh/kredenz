@@ -65,7 +65,7 @@ To build Kredenz from source instead, see [development](docs/DEVELOPMENT.md#comp
 
 [Purpose](docs/PRODUCT.md) · [Features](docs/FEATURES.md) · [Concepts](docs/CONCEPTS.md) · [Ideas](docs/IDEAS.md)
 
-[Operations](docs/OPERATIONS.md) · [Development](docs/DEVELOPMENT.md) · [Design](docs/DESIGN.md) · [API](docs/API.md) · [Contributing](CONTRIBUTING.md)
+[Operations](docs/OPERATIONS.md) · [Development](docs/DEVELOPMENT.md) · [iPhone app](docs/IOS.md) · [Design](docs/DESIGN.md) · [API](docs/API.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
 

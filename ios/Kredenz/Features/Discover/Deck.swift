@@ -66,7 +66,7 @@ struct Deck: View {
             }
             if let error { Text(t.error(error)).font(.interface(15, .medium)).padding(12).background(Color.photoShade.opacity(0.85), in: .rect(cornerRadius: .radius)).accessibilityIdentifier("error") }
         }
-        .foregroundStyle(Color.onPhoto).shadow(color: .black.opacity(0.35), radius: 8)
+        .foregroundStyle(Color.onPhoto).dynamicTypeSize(...DynamicTypeSize.accessibility1).shadow(color: .black.opacity(0.35), radius: 8)
     }
     private func button(_ icon: Icon, _ key: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) { IconView(icon, size: 22).frame(width: 44, height: 44).contentShape(.circle) }.buttonStyle(.plain).accessibilityLabel(t(key))
@@ -131,11 +131,11 @@ private struct Card: View {
             LinearGradient(stops: [.init(color: .photoShade.opacity(0.62), location: 0), .init(color: .clear, location: 0.24), .init(color: .clear, location: 0.42), .init(color: .photoShade.opacity(0.9), location: 0.78), .init(color: .photoShade, location: 1)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 10) {
                 Text([(recipe.emojis ?? []).prefix(3).joined(separator: " "), recipe.cuisine.map { t("cuisine." + $0) } ?? recipe.tags.first ?? ""].filter { !$0.isEmpty }.joined(separator: "  ")).font(.interface(15, .semibold))
-                Text(recipe.title.uppercased()).font(.display(38)).lineSpacing(-3).lineLimit(4).minimumScaleFactor(0.6).fixedSize(horizontal: false, vertical: true)
+                DisplayTitle(recipe.title)
                 KeyFacts(minutes: recipe.totalMin, nutrition: recipe.nutrition, color: .onPhoto, quietColor: .onPhoto.opacity(0.85))
                 if recipe.nutrition.status != "complete" { Text(t(recipe.nutrition.status == "needs_review" ? "nutrition.review" : recipe.nutrition.status == "partial" ? "nutrition.partialDay" : "nutrition.unknown")).font(.quiet(16)) }
             }
-            .foregroundStyle(Color.onPhoto).padding(.horizontal, .pagePadding).padding(.bottom, space.safeAreaInsets.bottom + 122).frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(Color.onPhoto).dynamicTypeSize(...DynamicTypeSize.accessibility1).padding(.horizontal, .pagePadding).padding(.bottom, space.safeAreaInsets.bottom + 122).frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: space.size.width, height: space.size.height + space.safeAreaInsets.top + space.safeAreaInsets.bottom).contentShape(.rect)
     }
@@ -153,7 +153,7 @@ struct VoteButtons: View {
                 Button { vote(choice) } label: {
                     VStack(spacing: 6) {
                         IconView(Self.icon(choice), size: 26).foregroundStyle(strong ? Color.onAccent : .highlight).frame(width: 62, height: 62).background(strong ? Color.accentOrange : .surface, in: .circle)
-                        Text(Deck.name(choice, t)).font(.interface(14, .medium)).foregroundStyle(onPhoto ? Color.onPhoto : .ink).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(Deck.name(choice, t)).font(.interface(14, .medium)).dynamicTypeSize(...DynamicTypeSize.accessibility1).foregroundStyle(onPhoto ? Color.onPhoto : .ink).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity).contentShape(.rect)
                 }

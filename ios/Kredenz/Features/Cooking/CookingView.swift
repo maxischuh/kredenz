@@ -28,7 +28,7 @@ struct CookingView: View {
                         VStack(alignment: .leading, spacing: 16) {
                             Text(t("ios.cook.step", ["number": .count(index + 1), "total": .count(steps.count)])).kicker()
                             if let group = step.group { Text(group).font(.section) }
-                            StepText(step.text, title: title, size: 30)
+                            StepText(step.text, title: title, size: 30).dynamicTypeSize(...DynamicTypeSize.accessibility2)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.pagePadding).padding(.top, 14)
                     }

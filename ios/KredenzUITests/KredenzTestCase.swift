@@ -5,10 +5,15 @@ class KredenzTestCase: XCTestCase {
     static let server = ProcessInfo.processInfo.environment["KREDENZ_SERVER"] ?? "http://127.0.0.1:8001"
     @MainActor var app: XCUIApplication { XCUIApplication() }
 
-    override func setUp() { continueAfterFailure = false }
+    // A failed test may leave the phone dark.
+    @MainActor override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.appearance = .light
+    }
+    @MainActor override func tearDown() async throws { if testRun?.totalFailureCount ?? 0 > 0 { picture("failure-" + name.filter(\.isLetter)) } }
 
     /// Starts like a phone that already knows its server and user.
-    @MainActor @discardableResult func start(as user: String, language: String? = nil, _ arguments: [String] = []) -> XCUIApplication {
+    @MainActor @discardableResult func start(as user: String, _ arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-server", Self.server, "-user", user] + arguments
         app.launch()

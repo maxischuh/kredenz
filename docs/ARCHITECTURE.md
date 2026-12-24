@@ -16,6 +16,8 @@ One repository with a modular backend and web client. The stack is Python 3.12, 
 | frontend/src/i18n/ | Bundled dictionaries and formatters following [I18N.md](I18N.md) |
 | frontend/src/api/ | OpenAPI-derived types and shared HTTP client |
 | frontend/e2e/ | Browser flows against isolated test database |
+| ios/ | The native iPhone app, see [IOS.md](IOS.md) |
+| tests/fixtures/shared/ | Rules that the web and the iPhone app both test against |
 | tests/fixtures/ | Small synthetic inputs and expected results |
 | data/ | Ignored imports and media |
 
@@ -31,4 +33,4 @@ Defer a separate worker until long imports or optimization require one. Persist 
 
 ## Clients
 
-Keep /api/v1 stable for other clients. Cache the app shell and both dictionaries with the service worker. Scope private IndexedDB records to user and household. Keep each user's pending offline changes on the device across user switches and show them in settings.
+Keep /api/v1 stable for other clients. The [iPhone app](IOS.md) is one of them: people update it on their own, so an older app must keep working with a newer server. Cache the app shell and both dictionaries with the service worker. Scope private IndexedDB records to user and household. Keep each user's pending offline changes on the device across user switches and show them in settings.

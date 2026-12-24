@@ -4,7 +4,7 @@ How Kredenz is built, run locally and verified. For installing and using it see 
 
 ## Stack
 
-Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16, and React with TypeScript and Vite. FastAPI serves the built interface. See [architecture](ARCHITECTURE.md). Engineering rules are in [CONTRIBUTING](../CONTRIBUTING.md).
+Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16, and React with TypeScript and Vite. FastAPI serves the built interface. See [architecture](ARCHITECTURE.md). The native app in `ios/` has its own [guide](IOS.md). Engineering rules are in [CONTRIBUTING](../CONTRIBUTING.md).
 
 ## Compose startup
 

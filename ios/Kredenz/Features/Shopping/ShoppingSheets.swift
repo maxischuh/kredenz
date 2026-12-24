@@ -167,7 +167,7 @@ struct QuestionsSheet: View {
             if let item { Text(t("sync.serverState", ["state": .text(t(item.checked ? "sync.checked" : "sync.unchecked"))])).quiet() }
             Button(t("sync.useServer")) { resolve(id, false) }.buttonStyle(.quietWide)
             if let item {
-                Button(t("sync.useMine")) { resolve(id, true) }.buttonStyle(.mainWide)
+                Button(t("sync.useMine")) { resolve(id, true) }.buttonStyle(.mainWide).accessibilityIdentifier("keep-mine")
                     .disabled(household.connection.offline || item.requiredQty == "0" || item.revision < rejected?.serverRevision ?? 0 || (!item.manual && household.shownList?.stale == true))
             }
         }

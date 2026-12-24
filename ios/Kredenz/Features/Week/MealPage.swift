@@ -52,7 +52,7 @@ struct MealPage: View {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(spacing: 13) {
                     Text([t.weekday(meal.localDate, wide: true), t.slot(meal.slot), t.servings(Decimals.portions(meal))].joined(separator: " · ")).kicker().multilineTextAlignment(.center)
-                    Text(meal.title.uppercased()).font(.display(34)).lineSpacing(-2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    DisplayTitle(meal.title, size: 34, alignment: .center).accessibilityAddTraits(.isHeader)
                     if meal.locked { HStack(spacing: 6) { IconView(.lock, size: 15); Text(t("week.locked")) }.quiet() }
                 }
                 .frame(maxWidth: .infinity)
