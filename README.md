@@ -43,6 +43,8 @@ Later, `./update.sh` backs up your data and installs the newest release. `./back
 
 To build Kredenz from source instead, see [development](docs/DEVELOPMENT.md#compose-startup).
 
+**Rather not run a server?** A hosted version does not exist yet. [Vote on whether it should, and what it may cost](https://github.com/maxischuh/kredenz/discussions/2). The poll shows totals, not who voted.
+
 ## Set up once
 
 1. Open **Administration**. Choose the default language, create your household, then add one user per person. Under **Normal week**, set how many main dishes, side dishes and portions you need.
