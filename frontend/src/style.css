@@ -50,7 +50,7 @@ h1,h2,h3,.recipe-title,.dish-title,time b { font-family:var(--font-heading); fon
 h1,h2,.recipe-title,.dish-title,.sheet-title h3 { hyphens:auto; hyphenate-limit-chars:12 5 4 }
 h2 { font-size:clamp(2.35rem,11vw,3.1rem); line-height:1; letter-spacing:-.022em }
 /* Flared capitals are reserved for the nameplate and the headline of a story. */
-.brand h1,.recipe-detail>h2,.recipe-card:first-child .recipe-title,.dish-title { font-family:var(--font-display); font-weight:400; font-synthesis:none; text-transform:uppercase; letter-spacing:.005em }
+.brand h1,.recipe-detail>h2,.recipe-card.lead .recipe-title,.dish-title { font-family:var(--font-display); font-weight:400; font-synthesis:none; text-transform:uppercase; letter-spacing:.005em }
 h3 { font-size:1.625rem; line-height:1.1; margin:1.15rem 0 .45rem }
 h4 { font-size:1.0625rem; margin:.8rem 0 .45rem }
 h5 { font-size:.96rem; margin-block:1rem .5rem }
@@ -63,7 +63,7 @@ small,.muted,.item-status,.file-name { font-size:.875rem; line-height:1.5; color
 .fact-label,.meal-toggle small,.week-total,.card-information>.tags,.muted,.dish-warning,.item-line small,.shopping-section .package-count { font-size:1rem; line-height:1.3 }
 /* Sections inside a page are set in italics, so they never compete with the headline. */
 .ingredients-heading>:is(h3,h4),.recipe-content>:is(h3,h4),.recipe-detail>h3,.shopping-section h3 { font:italic 500 1.75rem/1.1 var(--font-heading); letter-spacing:-.012em }
-.eyebrow,.recipe-card:first-child>.tags,.recipe-detail>.tags,.dish-tag { font-size:.75rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--highlight) }
+.eyebrow,.recipe-card.lead>.tags,.recipe-detail>.tags,.dish-tag { font-size:.75rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--highlight) }
 a { color:var(--color-text); text-decoration-color:var(--color-accent); text-decoration-thickness:2px; text-underline-offset:.2em }
 svg { flex:none; vertical-align:middle }
 .sr {
@@ -130,6 +130,8 @@ details[open]>:not(summary) { animation:arrive .24s }
 :is(.notice,[role=alert],.shopping-conflicts,.sync-conflicts,.move-notice) button:not(.text-button) { background:var(--surface); color:var(--color-text) }
 [role=alert] button,.sync-conflicts button { margin:6px 5px 0 0 }
 .cheer,.move-notice { display:flex; align-items:center; gap:10px; background:var(--tint); color:var(--color-text); font-weight:600 }
+/* Lies over the page, so it comes and goes without moving the days. */
+.move-notice { position:fixed; z-index:4; bottom:calc(var(--nav) + 10px); left:50%; translate:-50%; width:min(100% - var(--pad)*2,30rem); margin:0; border:1px solid var(--line); animation:arrive-centered .2s }
 .move-notice button { margin-left:auto; flex:none; font-size:.85rem }
 .cheer svg { animation:spark .65s }
 progress { appearance:none; border:none; display:block; width:100%; height:4px; overflow:hidden; border-radius:2px; background:var(--line) }
@@ -146,19 +148,24 @@ html,body { height:100%; overflow:hidden }
 .brand { grid-column:2 }
 .brand h1 { font-size:1.5rem; line-height:1; letter-spacing:.05em }
 .brand svg { color:var(--color-accent) }
-.app-header>.profile-link { margin:0 -4px 0 auto; justify-self:end; display:grid; place-items:center; width:44px; height:44px }
+.app-header>.profile-link { grid-column:3; grid-row:1; margin:0 -4px 0 auto; justify-self:end; display:grid; place-items:center; width:44px; height:44px }
 /* Orange is the brand accent and the default. White initials keep at least 4.5:1 contrast on the other colors. */
-.avatar { border-radius:50%; display:grid; place-items:center; flex:none; width:32px; height:32px; overflow:hidden; background:var(--color-accent); color:var(--on-accent); font-size:1rem; font-weight:700; line-height:1 }
+.avatar { border-radius:50%; display:grid; place-items:center; flex:none; width:32px; height:32px; overflow:hidden; font-size:1rem; font-weight:700; line-height:1 }
 .avatar.large { width:80px; height:80px; font-size:2.1rem }
 .avatar img { width:100%; height:100%; object-fit:cover }
-.avatar:not([data-color=orange]) { color:#fff }
-.avatar[data-color=green] { background:#22553b }
-.avatar[data-color=teal] { background:#176a70 }
-.avatar[data-color=blue] { background:#2b5c91 }
-.avatar[data-color=purple] { background:#6a4791 }
-.avatar[data-color=pink] { background:#a5316b }
-.avatar[data-color=red] { background:#a5352a }
-.avatar[data-color=gray] { background:#59625c }
+/* The same colors mark a person's purchases. */
+[data-color] { --person:var(--color-accent); --on-person:#fff }
+[data-color=orange] { --on-person:var(--on-accent) }
+[data-color=green] { --person:#22553b }
+[data-color=teal] { --person:#176a70 }
+[data-color=blue] { --person:#2b5c91 }
+[data-color=purple] { --person:#6a4791 }
+[data-color=pink] { --person:#a5316b }
+[data-color=red] { --person:#a5352a }
+[data-color=gray] { --person:#59625c }
+.avatar { background:var(--person); color:var(--on-person) }
+.tick[data-color]:checked { background:var(--person); color:var(--on-person); border-color:color-mix(in srgb,var(--person) 60%,var(--color-text)) }
+.tick[data-color]:checked:after { border-color:var(--on-person) }
 .brand a { display:flex; align-items:center; gap:7px; min-height:44px; text-decoration:none; color:inherit }
 .language-settings { margin-left:auto; max-width:100%; display:flex; gap:8px; align-items:center; flex-wrap:wrap }
 .language-settings p { font-size:.85rem; margin:0 }
@@ -206,21 +213,21 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 /* Recipe library and source details */
 /* The first recipe leads like a cover story; the rest follow as headlines with a small picture. */
 .recipe-card { position:relative; margin-inline:calc(-1 * var(--pad)); padding:16px var(--pad); display:grid; grid-template-columns:minmax(0,1fr) 98px; grid-template-rows:auto 1fr; gap:6px 14px; align-items:start }
-.recipe-card:not(:first-child):before { content:''; position:absolute; top:0; inset-inline:var(--pad); border-top:1px solid var(--line) }
+.recipe-card:not(.lead):before { content:''; position:absolute; top:0; inset-inline:var(--pad); border-top:1px solid var(--line) }
 .card-open { padding:0; min-height:0; text-align:inherit; background:none; color:inherit; font:inherit; letter-spacing:inherit; line-height:inherit; text-transform:inherit; hyphens:inherit }
 .card-open:after { content:''; position:absolute; inset:0 }
 .card-open:focus-visible { outline:none }
 .card-open:focus-visible:after { outline:3px solid currentColor; outline-offset:-3px; border-radius:var(--radius-small) }
 .recipe-title { margin:0; font-size:1.5rem; line-height:1.08 }
 .recipe-card>.recipe-photo { grid-area:1/2/span 2; aspect-ratio:1; border-radius:var(--radius-small) }
-.recipe-card:not(:first-child) .photo-placeholder span { display:none }
-.recipe-card:not(:first-child) .photo-placeholder svg { width:36px }
+.recipe-card:not(.lead) .photo-placeholder span { display:none }
+.recipe-card:not(.lead) .photo-placeholder svg { width:36px }
 .card-information { grid-area:2/1; display:grid; gap:4px }
-.recipe-card:first-child { display:flex; flex-direction:column; align-items:center; gap:8px; padding-block:8px 22px; text-align:center }
-.recipe-card:first-child>.recipe-photo { order:-1; aspect-ratio:4/3; border-radius:var(--radius); margin-bottom:8px }
-.recipe-card:first-child .recipe-title { font-size:clamp(1.75rem,8vw,2.4rem); line-height:1.06; text-wrap:balance }
-.recipe-card:first-child>.card-information { width:100% }
-.recipe-card:first-child>.tags { justify-content:center }
+.recipe-card.lead { display:flex; flex-direction:column; align-items:center; gap:8px; padding-block:8px 22px; text-align:center }
+.recipe-card.lead>.recipe-photo { order:-1; aspect-ratio:4/3; border-radius:var(--radius); margin-bottom:8px }
+.recipe-card.lead .recipe-title { font-size:clamp(1.75rem,8vw,2.4rem); line-height:1.06; text-wrap:balance }
+.recipe-card.lead>.card-information { width:100% }
+.recipe-card.lead>.tags { justify-content:center }
 .recipe-photo { display:block; aspect-ratio:3/2; width:100%; overflow:hidden; background:var(--soft) }
 .recipe-photo img { width:100%; height:100%; display:block; object-fit:cover }
 .photo-placeholder { height:100%; display:flex; flex-direction:column; gap:9px; align-items:center; justify-content:center; color:var(--muted); font-size:.84rem }
@@ -307,18 +314,27 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 .profile-preview { padding:1rem; font-size:.88rem }
 
 .library-tools,.type-filters { display:flex; gap:10px; align-items:center; margin-bottom:1rem }
-.library-tools label { min-width:0 }
+/* The words get the whole width, the three choices share the next row. */
+.recipe-filters { display:grid; gap:8px; margin-bottom:.5rem }
+.filter-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.filter-choices select { padding-right:1.8rem; background-position:right .7rem center }
+/* A chosen value takes the space the other two do not need. */
+@supports(field-sizing:content) {
+  .filter-choices { display:flex }
+  .filter-choices select { field-sizing:content; flex:1 1 auto; width:auto; min-width:0 }
+}
 .library-tools button { margin-left:auto }
+.library-tools .text-button { margin-left:0 }
 .type-filters>* { flex:1; min-width:0 }
 .type-rows { list-style:none; padding:0 }
 .type-rows li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4px 12px; align-items:center; padding:.8rem 0; border-top:1px solid var(--line) }
 .type-rows li>span { grid-column:1/-1; font-weight:600; overflow-wrap:anywhere }
 .type-rows small { display:block; color:var(--warn); font-weight:500 }
-.type-rows [data-origin=suggested] select { border-style:dashed }
+.type-rows [data-origin=suggested] select:first-of-type,.type-rows [data-suggested] { border-style:dashed }
 .notice ul { margin:.4rem 0; padding-left:1.2rem }
 .notice p { margin:0 }
 .notice a { color:inherit; font-weight:650 }
-@media(min-width:40rem) { .type-rows li { grid-template-columns:minmax(0,1fr) 11rem 10rem } .type-rows li>span { grid-column:auto } }
+@media(min-width:40rem) { .type-rows li { grid-template-columns:minmax(0,1fr) 9.5rem 9.5rem 9.5rem } .type-rows li>span { grid-column:auto } }
 
 /* Discover */
 .discover-view { max-width:32rem; margin:auto }
@@ -328,6 +344,33 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 .segments button { flex:1; padding:.35rem .6rem; background:none; font-size:1rem; line-height:1.15 }
 .segments [aria-pressed=true] { background:var(--action) }
 .segments small { display:block; color:inherit; font-weight:400; font-size:.8125rem }
+/* What this device shows and keeps while Kredenz cannot be reached. */
+/* An icon beside the avatar. The negative margin keeps it from widening its column, so the logo stays where it is. */
+.offline-status { grid-column:3; grid-row:1; justify-self:end; position:relative; display:grid; place-items:center; width:44px; min-width:0; height:44px; min-height:0; margin:0 40px 0 -44px; padding:0; background:none; color:inherit }
+.offline-status.review:after { content:''; position:absolute; top:calc(50% - 12px); left:calc(50% + 4px); width:9px; height:9px; border:1.5px solid var(--color-background); border-radius:50%; background:var(--color-accent) }
+@media(max-width:23rem) { .offline-status { width:28px; margin-right:36px } }
+.offline-conflict h4 { margin:.2rem 0 }
+.offline-conflict { padding:.8rem 0; border-top:1px solid var(--line) }
+.waiting-items .shopping-item { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center }
+.planned-recipe { margin:.6rem 0 }
+/* Looking for one certain dish. The sheet keeps its height, so results never move the search field. */
+.sheet:has(.wish-search) .sheet-panel { height:94dvh }
+.wish-search .recipe-filters { position:sticky; z-index:1; top:-3px; margin:0 -3px; padding:3px 3px 8px; background:var(--color-background) }
+.wish-search>.muted { min-height:2lh; margin:.2rem 0 .6rem }
+.wish-rows li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 12px; align-items:center; margin:0; padding:10px 0; border-top:1px solid var(--line) }
+.wish-rows li>:is([role=alert],.pinned-details) { grid-column:1/-1 }
+.wish-dish { display:grid; grid-template-columns:64px minmax(0,1fr); gap:12px; align-items:center; padding:0; background:none; border-radius:var(--radius-small); color:var(--color-text); text-align:left; font-weight:400 }
+.wish-dish .recipe-photo { aspect-ratio:1; border-radius:var(--radius-small) }
+.wish-dish .photo-placeholder>span { display:none }
+.wish-dish .photo-placeholder svg { width:26px }
+.wish-dish strong { display:block; font:600 1.25rem/1.12 var(--font-heading); hyphens:auto }
+.wish-rows li>.secondary { display:flex; align-items:center; gap:6px; padding-inline:.8rem }
+.wish-rows li>.secondary:disabled[aria-pressed=true] { opacity:1; color:var(--muted) }
+.wish-rows li>a { max-width:7rem; font-size:.875rem; text-align:right }
+.recipe-wish { margin:.9rem 0; text-align:center }
+.recipe-wish button.secondary,.week-state button:has(svg) { display:inline-flex; align-items:center; justify-content:center; gap:8px }
+.wish-weeks { display:grid; gap:10px; margin-top:1rem }
+.wish-weeks small { font-weight:400; color:inherit }
 /* The one thing to know or do for this week. */
 .week-state { display:grid; justify-items:center; gap:.7rem; padding:clamp(24px,6vh,56px) 0 1.6rem; text-align:center }
 .week-state>svg { color:var(--color-accent) }
@@ -386,7 +429,9 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 .deck-heading progress::-webkit-progress-bar { background:transparent }
 .deck-heading progress::-webkit-progress-value { background:#fef2f2 }
 .deck-heading progress::-moz-progress-bar { background:#fef2f2 }
-.deck-heading h2 { font-size:clamp(1.6rem,8vw,2.2rem); margin-right:auto }
+/* Three buttons leave the title a line of its own. */
+.deck-title { margin-right:auto; min-width:0 }
+.deck-heading h2 { font-size:clamp(1.5rem,7.4vw,2.2rem); white-space:nowrap }
 .deck-heading .icon-button { color:#fef2f2; pointer-events:auto }
 /* The next dish waits behind the card, so a swipe never uncovers the bare page. */
 .card-stack { position:relative; flex:1; display:flex; overflow:hidden; background:#57200d }
@@ -437,7 +482,7 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 /* Week and kitchen */
 .week-total { margin:.12rem 0 1rem; color:var(--muted) }
 .day { border-bottom:1px solid var(--line); transition:background .2s }
-.target { background:var(--tint) }
+.day[data-target] { background:var(--tint) }
 .meal-row { justify-content:flex-start; min-height:58px; padding:5px 0 }
 .meal-row time { display:grid; width:34px; flex:none; text-align:center; color:var(--muted); line-height:1.25; font-size:.8125rem; font-weight:500 }
 .meal-row time b { font-size:1.875rem; line-height:1; color:var(--color-text) }
@@ -452,7 +497,11 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 .meal-toggle .photo-placeholder span { display:none }
 .meal-toggle .photo-placeholder svg { width:24px }
 .grip { width:44px; cursor:grab; justify-content:flex-end; color:var(--muted); touch-action:none }
-.lifting { position:relative; z-index:1; pointer-events:none; background:var(--surface); border-radius:var(--radius-small); outline:2px solid var(--color-accent) }
+.movable { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:pan-y }
+.movable .recipe-photo img { pointer-events:none }
+.lifting { position:relative; z-index:3; pointer-events:none; will-change:translate; background:var(--surface); border-radius:var(--radius-small); outline:2px solid var(--color-accent) }
+.dragging { cursor:grabbing }
+.day-option small { display:block; color:var(--muted); font-weight:400 }
 .empty-day { color:var(--muted); font-weight:500; font-size:.94rem }
 .empty-day svg { width:48px; height:40px; padding:9px; color:var(--highlight) }
 .add-meal,.weekly-plan>button { width:100%; margin:.8rem 0 1rem }
@@ -485,12 +534,15 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 .sync-line,.sync-now { color:var(--muted); font-size:.88rem }
 .sync-now { display:flex; background:none; align-items:center; gap:6px; padding:0; min-height:44px; margin-left:auto; font-weight:500; text-align:right }
 .review-changes { background:none; color:var(--color-text); padding:0; min-height:44px; font-size:inherit; text-align:left; text-decoration:underline }
-.sync-status>p { font-size:.875rem; margin:.25rem 0 .6rem }
+.sync-line { height:44px; white-space:nowrap }
+.sync-line>:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis }
+.sync-now { flex:none }
 .shopping-tools { display:grid; margin-top:1rem; padding:.45rem 1rem; animation:arrive .2s }
 .shopping-tools button { display:flex; align-items:center; justify-content:space-between; text-align:left; padding-inline:0; background:none; border-radius:0; color:inherit }
 .shopping-tools button+button { border-top:1px solid var(--line) }
 .list-progress { margin:2px 0 7px; color:var(--color-text); font-size:.86rem; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums }
 .list-progress span { flex:none }
+.list-progress svg { vertical-align:-2px; margin-right:4px; color:var(--highlight) }
 .shopping-list>.list-options { border:none }
 .list-options summary,.shopping-list>.shopping-card summary { font-size:.89rem; padding:10px 0; min-height:44px }
 .list-options>label { margin-block:.8rem }
@@ -511,6 +563,10 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 .item-line:has(:checked) h4 { color:var(--muted); text-decoration:line-through }
 .tick:checked { animation:pop .38s }
 .shopping-item.waiting .tick { outline:2px dotted var(--muted); outline-offset:2px }
+.tick.ask { display:grid; place-items:center; width:24px; min-width:24px; height:24px; min-height:24px; padding:0; flex:none; border:1.5px solid var(--stroke); border-radius:50%; background:var(--action); color:var(--color-text); font-size:.9rem; font-weight:700; line-height:1 }
+/* A tick has the color of the person who bought the item: a check mark for the own ones, the avatar for others. */
+.tick.theirs:checked:before,.tick.theirs:checked:after { content:attr(data-initial); grid-area:1/1; transform:none; width:auto; height:auto; border:0; color:inherit; font-size:.8125rem; font-weight:700; line-height:1 }
+.tick.theirs:checked:after { content:''; width:100%; height:100%; border-radius:50%; background:var(--picture,none) center/cover }
 .shopping-item>.sync-conflicts { margin:.2rem 0 .8rem 36px }
 .item-details { border:0 }
 .item-details>summary { position:absolute; top:6px; right:-6px; min-height:44px; width:44px; padding:0; justify-content:center; color:var(--muted) }
@@ -537,20 +593,22 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
   .week-view .section-heading { gap:5px }
   .toolbar { gap:0 }
   .toolbar .secondary { padding-inline:0; font-size:.875rem }
-  .deck-heading { gap:5px }
+  .deck-heading { gap:0 }
+  .wish-dish { grid-template-columns:48px minmax(0,1fr); gap:9px }
+  .wish-rows li>.secondary { padding-inline:.6rem; font-size:.94rem }
   .vote-actions { margin-inline:3px }
   .vote-actions button { font-size:.78rem }
 }
 @media(min-width:48rem) {
   .recipe-grid { display:grid; grid-template-columns:1fr 1fr; column-gap:2.5rem }
   .recipe-card { margin-inline:0; padding-inline:0 }
-  .recipe-card:not(:first-child):before { inset-inline:0 }
-  .recipe-card:first-child { grid-column:1/-1; display:grid; grid-template-columns:3fr 2fr; grid-template-rows:1fr auto auto 1fr; column-gap:2.5rem; padding-bottom:28px }
-  .recipe-card:first-child>.recipe-photo { grid-area:1/1/-1/2; margin:0 }
-  .recipe-card:first-child>:not(.recipe-photo) { grid-column:2; justify-self:center }
-  .recipe-card:first-child>.tags { grid-row:1; align-self:end }
-  .recipe-card:first-child>.recipe-title { grid-row:2 }
-  .recipe-card:first-child>.card-information { grid-row:3 }
+  .recipe-card:not(.lead):before { inset-inline:0 }
+  .recipe-card.lead { grid-column:1/-1; display:grid; grid-template-columns:3fr 2fr; grid-template-rows:1fr auto auto 1fr; column-gap:2.5rem; padding-bottom:28px }
+  .recipe-card.lead>.recipe-photo { grid-area:1/1/-1/2; margin:0 }
+  .recipe-card.lead>:not(.recipe-photo) { grid-column:2; justify-self:center }
+  .recipe-card.lead>.tags { grid-row:1; align-self:end }
+  .recipe-card.lead>.recipe-title { grid-row:2 }
+  .recipe-card.lead>.card-information { grid-row:3 }
   .recipe-detail>.recipe-photo { margin-inline:0; border-radius:var(--radius) }
   .servings-form { grid-template-columns:1fr 7rem auto; align-items:center }
 }
@@ -562,8 +620,9 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
   .app-scroll { scrollbar-gutter:stable; scroll-padding:calc(var(--header) + 16px) 0 60px }
   .app-shell {
     max-width:var(--page); padding-top:0; padding-bottom:3rem;
-    .app-header { position:sticky; z-index:3; top:0; grid-template-columns:1fr auto; height:var(--header); background:var(--color-background); box-shadow:calc(-1 * var(--pad)) 0 var(--color-background),var(--pad) 0 var(--color-background) }
+    .app-header { position:sticky; z-index:3; top:0; grid-template-columns:1fr auto auto; column-gap:14px; height:var(--header); background:var(--color-background); box-shadow:calc(-1 * var(--pad)) 0 var(--color-background),var(--pad) 0 var(--color-background) }
     .brand { grid-column:1; justify-self:start }
+    .offline-status { grid-column:2; margin:0 -14px 0 0 }
   }
   .main-navigation { inset:0 auto auto 50%; translate:-50%; height:var(--header); align-items:center; padding:0; background:none; backdrop-filter:none; border:0 }
   .main-navigation a { flex:none; height:44px; padding:0 clamp(10px,1.5vw,20px); font-size:1.0625rem }
@@ -581,6 +640,7 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
   .vote-actions { width:100%; max-width:28rem; margin-inline:auto }
 }
 @media(forced-colors:active) { input[type=checkbox],select { appearance:auto; background-image:none } }
+@keyframes arrive-centered { from { translate:-50% 6px; opacity:0 } }
 @keyframes arrive { from { translate:0 4px } }
 @keyframes slide { from { transform:translateY(100%) } }
 @keyframes deal { from { opacity:.4; translate:6% 0; rotate:1deg } }
@@ -609,6 +669,7 @@ body:has(dialog[open]) .app-scroll { overflow:hidden }
 .avatar-colors legend { padding-bottom:.4rem }
 .avatar-colors label { border-radius:50%; position:relative; display:grid; place-items:center; width:48px; height:48px; cursor:pointer }
 .avatar-colors input { position:absolute; inset:0; width:100%; height:100%; min-height:0; margin:0; opacity:0; cursor:pointer }
+.avatar-colors label:has(:disabled) { opacity:.3; cursor:default }
 .avatar-colors label:has(:checked) { border:3px solid var(--color-text) }
 .avatar-colors label:has(:focus-visible) { outline:3px solid currentColor; outline-offset:2px }
 .user-list { margin-block:1.5rem }

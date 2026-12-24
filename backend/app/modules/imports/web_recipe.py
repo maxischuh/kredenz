@@ -257,7 +257,7 @@ def read_page(body: bytes, content_type: str, url: str) -> tuple[dict, list[str]
         if not title or not ingredients:
             continue
         german = (_text(node.get('inLanguage')) or page.language).casefold().startswith('de')
-        categories = [part.strip() for value in _list(node.get('recipeCategory')) for part in _text(value).split(',')]
+        categories = [part.strip() for key in ('recipeCategory', 'recipeCuisine') for value in _list(node.get(key)) for part in _text(value).split(',')]
         raw = {'id': address_key(url), 'title': title, 'text': _text(node.get('description')),
                'categories': list(dict.fromkeys(part for part in categories if part))[:10], 'yield': _yield(node),
                'prepTime': _time(node.get('prepTime')), 'cookTime': _time(node.get('cookTime')), 'totalTime': _time(node.get('totalTime')),

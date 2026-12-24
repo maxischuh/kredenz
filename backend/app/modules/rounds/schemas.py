@@ -44,6 +44,18 @@ class ExpectedRevision(StrictBody):
     expected_revision: int = Field(ge=1,strict=True)
 
 
+class WishBody(StrictBody):
+    week_start: date
+    recipe_id: UUID
+
+    @field_validator('week_start')
+    @classmethod
+    def monday(cls,value):
+        if value.weekday()!=0:
+            raise ValueError('Week start must be Monday')
+        return value
+
+
 class RoundPatch(ExpectedRevision):
     membership_ids: list[UUID] = Field(max_length=1000)
 
@@ -80,6 +92,7 @@ class RoundSummary(BaseModel):
 
 class RoundGroup(BaseModel):
     dish_type: NeedType
+    # Agreed wishes beyond the normal week raise this number.
     needed: int
     # Agreed by everyone. Other results stay hidden until the vote is complete.
     found: list[RecipeCard]

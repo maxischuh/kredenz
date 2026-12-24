@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Search the library by dish or ingredient, and narrow it by type, cuisine and total time.
+- Recipes have a cuisine such as Asian, Indian or Italian. Kredenz suggests it from clear signs; you can change it in the recipe or under "Sort recipes".
+- Wish for a certain dish in Discover or on its recipe page. It counts as your favourite and is the next card everyone else sees.
+- Kredenz stays useful without a connection: open the week, its recipes, the cards already dealt and the library, and record votes, cooked and eaten meals or extra shopping items. They are sent as soon as the server can be reached. If someone changed the same thing meanwhile, you decide.
+- The week shows each planned recipe in the version that was planned.
+- Rearranging the week is quick and works by touch: hold a meal and pull it to another day. The two days trade places, lunch follows its dinner, and nothing waits for the server.
+- Dinner comes first. Lunch is what an earlier dinner leaves, so filling the week never cooks for a weekday lunch, and adding a lunch starts with leftovers.
+- Ticks on the shopping list show who bought something, in that person's colour or with their picture. Everyone in a household has a different colour.
+- Nothing on the shopping list moves or flashes while changes are being sent. Messages about the connection have a fixed place, and questions wait until you open them.
+- Away from home, the app opens after a short wait instead of hanging.
+
+API: `GET recipes` accepts `q`, `cuisine` and `max_min`. `POST rounds/wishes` and `GET plans/{id}/recipes` are new. `POST shopping-items/manual` accepts `client_operation_id`, so a retry never adds an item twice. Shopping items carry `purchased_by`, and `packages` now covers the whole amount, bought or not. `GET me` returns `taken_colors`, members carry their `avatar`, `GET members/{id}/picture` is new, and `PUT me/avatar` answers 409 `AVATAR_COLOR_TAKEN`.
+
 ## 0.1.0-beta.3
 
 - Installing and updating need nothing but Docker: the image carries its own setup files, and `update.sh` no longer uses `curl`.

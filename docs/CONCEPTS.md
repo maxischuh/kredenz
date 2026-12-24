@@ -37,7 +37,7 @@ An infeasible week reports why (no match, review needed, time, equipment, expiry
 
 ## Offline without surprises
 
-Shopping changes carry an operation ID and the revision they were based on. Retries are harmless, and real conflicts are shown to a person.
+Shopping changes and records of cooking and eating carry an operation ID and the revision they were based on. Retries are harmless, and real conflicts are shown to a person. Changing the plan itself needs a connection, because it affects everyone's amounts.
 
 ## AI stays outside
 

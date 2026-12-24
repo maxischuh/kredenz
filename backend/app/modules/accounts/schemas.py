@@ -53,12 +53,15 @@ class AvatarResult(BaseModel):
 class MeResult(SessionResult):
     login: str
     avatar: AvatarResult
+    # Colors of housemates. Empty when every color is in use, because then any may be shared.
+    taken_colors: list[AvatarColor]
     ui_language: Literal['de', 'en']
     households: list[HouseholdResult]
 
 
 class MemberResult(UserResult):
     membership_id: UUID
+    avatar: AvatarResult
 
 
 class AdminHousehold(HouseholdResult):

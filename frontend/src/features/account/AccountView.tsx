@@ -4,7 +4,7 @@ import {ApiError,apiRequest} from '../../api/client';
 import {destinationHref,navigate,userHref} from '../../navigation';
 import {errorText,useI18n} from '../../i18n';
 import {LanguagePicker} from '../../i18n/LanguagePicker';
-import {pending} from '../../offline/storage';
+import {actions,pending} from '../../offline/storage';
 import {AvatarSettings} from './AvatarSettings';
 import {useSession} from './SessionContext';
 
@@ -16,7 +16,7 @@ export function AccountView(){
   const [busy,setBusy]=useState(false);const [error,setError]=useState<unknown>(null);
   useEffect(()=>{
     let active=true;
-    const update=()=>{void pending().then(rows=>{if(active)setUnsent(rows.filter(row=>row.scope.startsWith(me!.user_id+':')).length);},()=>{});};
+    const update=()=>{void Promise.all([pending(),actions()]).then(([ticks,entries])=>{const rows=[...ticks,...entries];if(active)setUnsent(rows.filter(row=>row.scope.startsWith(me!.user_id+':')).length);},()=>{});};
     update();window.addEventListener('kredenz-offline-change',update);
     return()=>{active=false;window.removeEventListener('kredenz-offline-change',update);};
   },[me!.user_id]);

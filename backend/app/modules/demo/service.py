@@ -11,8 +11,8 @@ from sqlalchemy import delete, select, update
 
 from app.core.models import Base
 from app.core.storage import Storage
-from app.modules.accounts.models import Household, LoginSession, Membership, User, UserAvatar
-from app.modules.accounts.service import create_household, create_user
+from app.modules.accounts.models import Household, LoginSession, User, UserAvatar
+from app.modules.accounts.service import add_member, create_household, create_user
 from app.modules.imports.recipe_format import FORMAT, VERSION
 from app.modules.imports.recipe_import import import_recipes
 from app.modules.imports.service import import_limits
@@ -35,6 +35,7 @@ def recipe_file(language: str) -> bytes:
 
     return json.dumps({'format': FORMAT, 'version': VERSION, 'recipes': [
         {'id': 'demo:'+item['id'], 'title': item['title'][language], 'dish_types': [item['type']], 'treat': item['treat'], 'good_leftover': item['leftover'],
+         'cuisine': item.get('cuisine'),
          'servings': {'amount': 4, 'basis': 'stated'}, 'ingredients': [line(*entry) for entry in item['items']],
          'new': {'source': SOURCE[language], 'instructions': [STEP[language]], 'total_min': item['minutes'],
                  'nutrition': f'per serving: {item["kcal"]} kcal, {item["protein_g"]} g protein'}} for item in data['recipes']]}).encode()
@@ -97,6 +98,6 @@ def start(db, settings, language: str, clock) -> None:
     household = create_household(db, 'Demo', None, 'Europe/Berlin', now)
     household.demo = True
     for user in (owner, partner):
-        db.add(Membership(household_id=household.id, user_id=user.id, joined_at=now, updated_at=now))
+        add_member(db, household.id, user.login_normalized, now)
     db.flush()
     import_recipes(db, settings, household.id, owner.id, BytesIO(recipe_file(language)), import_limits(settings), clock)

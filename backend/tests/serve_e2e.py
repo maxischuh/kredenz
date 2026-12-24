@@ -21,7 +21,9 @@ from app.core.database import create_database_engine
 from app.main import create_app
 from io import BytesIO
 from app.modules.imports.parser import ImportFailure
-from app.modules.imports.service import import_file
+from app.modules.demo.service import recipe_file
+from app.modules.imports.recipe_import import import_recipes
+from app.modules.imports.service import import_file, import_limits
 from app.modules.imports.web_fetch import Download
 from app.modules.nutrition.models import FoodDataset,FoodEntry
 from app.modules.accounts.models import Installation
@@ -80,6 +82,9 @@ def main():
                     create_household(db, 'Browserhaushalt X', 'browser-owner', 'Europe/Berlin', utc_now())
                     sync_household=create_household(db,'Synchronisierung Test','sync-de','Europe/Berlin',utc_now())
                     add_member(db,sync_household.id,'sync-en',utc_now())
+                    for login in ['arrange-de','arrange-en']:
+                        create_user(db,login,utc_now())
+                        create_household(db,'Umplanen Test '+login[-2:],login,'Europe/Berlin',utc_now())
                     for login in ['steady-owner','steady-peer']:
                         create_user(db,login,utc_now())
                     steady_household=create_household(db,'Ruhige Liste Test','steady-owner','Europe/Berlin',utc_now())
@@ -104,6 +109,11 @@ def main():
                         add_member(db,household.id,peer.login_normalized,utc_now())
                         fixture=(Path(__file__).parents[2]/'tests/fixtures/example.melarecipe').read_bytes()
                         import_file(db,settings,household.id,owner.id,BytesIO(fixture),'fixture.melarecipe',utc_now)
+                        search_user=create_user(db,'search-'+locale,utc_now())
+                        create_user(db,'search-peer-'+locale,utc_now())
+                        search_household=create_household(db,'Suche Test '+locale,search_user.login_normalized,'Europe/Berlin',utc_now())
+                        add_member(db,search_household.id,'search-peer-'+locale,utc_now())
+                        import_recipes(db,settings,search_household.id,search_user.id,BytesIO(recipe_file(locale)),import_limits(settings),utc_now)
                         loading_user=create_user(db,'loading-'+locale,utc_now())
                         loading_household=create_household(db,'Loading Test '+locale,loading_user.login_normalized,'Europe/Berlin',utc_now())
                         import_file(db,settings,loading_household.id,loading_user.id,BytesIO(fixture),'fixture.melarecipe',utc_now)
@@ -133,6 +143,11 @@ def main():
                         cooking_raw=json.loads(fixture);cooking_raw.update(id='cooking-recipe',title='Koch-Testgericht',ingredients='200 g Testnudeln\n1 Prise Testsalz',instructions='Zutaten mischen.')
                         cooking_raw['yield']='1 Portion'
                         import_file(db,settings,cooking_household.id,cooking_owner.id,BytesIO(json.dumps(cooking_raw).encode()),'fixture.melarecipe',utc_now)
+                        everyday_owner=create_user(db, 'everyday-'+locale, utc_now())
+                        everyday_peer=create_user(db, 'everyday-peer-'+locale, utc_now())
+                        everyday_household=create_household(db,'Unterwegs Test '+locale,everyday_owner.login_normalized,'Europe/Berlin',utc_now())
+                        add_member(db,everyday_household.id,everyday_peer.login_normalized,utc_now())
+                        import_file(db,settings,everyday_household.id,everyday_owner.id,BytesIO(json.dumps({**cooking_raw,'id':'everyday-recipe','title':'Unterwegs-Testgericht'}).encode()),'fixture.melarecipe',utc_now)
                         shopping_owner=create_user(db, 'shopping-'+locale, utc_now())
                         shopping_household=create_household(db,'Einkauf Test '+locale,shopping_owner.login_normalized,'Europe/Berlin',utc_now())
                         for key,title,ingredients in [('peppers','Paprika-Testgericht','300 g Paprika\n200 g Paprika\n250 g Paprika\n100 g TK-Erbsen'),('sauce','Saucen-Testgericht','1000 g Testsauce')]:

@@ -5,7 +5,7 @@ from uuid import uuid4
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.modules.shopping.models import Operation
+from app.modules.shopping.models import Operation, ShoppingItem
 from test_accounts import client
 from test_imports import imports_api
 from test_shopping_api import prepare, ingredient, map_lines, plan_for, recalc, all_items
@@ -106,6 +106,9 @@ def test_checked_package_credit_and_explicit_undo_recalculate_remaining_target(i
     bought, _ = check(a, root, item)
     assert bought.status_code == 200, bought.text
     assert bought.json()['purchased_qty'] == '1000' and bought.json()['outstanding_qty'] == '0'
+    # The line reads the same before and after the tick.
+    assert (bought.json()['purchase_qty'], bought.json()['packages']) == (item['purchase_qty'], item['packages']) == ('1000', 2)
+    assert all_items(a.get(path+'/shopping').json())[0]['packages'] == 2
     undone, _ = check(a, root, bought.json(), False)
     assert undone.status_code == 200 and undone.json()['purchased_qty'] == '0'
     assert undone.json()['purchase_qty'] == '1000' and undone.json()['packages'] == 2
@@ -150,3 +153,63 @@ def test_stock_covered_demand_cannot_be_unchecked_as_a_purchase(imports_api):
     assert item['checked'] and item['required_qty'] == '0'
     result, _ = check(a, root, item, False)
     assert result.status_code == 409 and result.json()['error']['code'] == 'SHOPPING_NO_PURCHASE_REQUIRED'
+
+
+def test_manual_item_retry_returns_the_first_item_instead_of_adding_it_twice(imports_api):
+    _, engine, ids, app, a = imports_api
+    root = f'/api/v1/households/{ids["x"]}'
+    path = root+'/shopping-items/manual'
+    body = {'client_operation_id': str(uuid4()), 'label': 'Synthetic offline extra', 'quantity': '1.5', 'unit': 'kg', 'category': 'produce'}
+    first = a.post(path, json=body)
+    assert first.status_code == 201, first.text
+    assert first.json()['required_qty'] == '1500'
+    checked, _ = check(a, root, first.json())
+    assert checked.status_code == 200
+    # An uncertain retry stays the original answer even after later edits.
+    retried = a.post(path, json=body)
+    assert retried.status_code == 201 and retried.json() == first.json()
+    reused = a.post(path, json={**body, 'quantity': '2'})
+    assert reused.status_code == 409 and reused.json()['error']['code'] == 'OPERATION_ID_REUSED'
+    crossed, _ = check(a, root, first.json(), operation=body['client_operation_id'])
+    assert crossed.status_code == 409 and crossed.json()['error']['code'] == 'OPERATION_ID_REUSED'
+    duplicate = client(app, 'a')
+    concurrent = {**body, 'client_operation_id': str(uuid4()), 'label': 'Synthetic concurrent extra'}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda api: api.post(path, json=concurrent), [a, duplicate]))
+    assert [result.status_code for result in results] == [201, 201] and results[0].json() == results[1].json()
+    with Session(engine) as db:
+        labels = db.scalars(select(ShoppingItem.label).order_by(ShoppingItem.label)).all()
+        assert labels == ['Synthetic concurrent extra', 'Synthetic offline extra']
+    assert client(app, 'c').post(path, json=body).status_code == 404
+
+
+def test_the_list_says_who_bought_an_item(imports_api):
+    _, _, ids, app, a = imports_api
+    root, b = f'/api/v1/households/{ids["x"]}', client(app, 'b')
+    item = manual(a, root)
+    assert item['purchased_by'] is None
+    bought, _ = check(b, root, item)
+    assert bought.json()['purchased_by'] == str(ids['b'])
+    # Ticking what is already bought changes neither the item nor its buyer.
+    again, _ = check(a, root, bought.json())
+    assert again.json()['purchased_by'] == str(ids['b'])
+    undone, _ = check(a, root, again.json(), False)
+    assert undone.json()['purchased_by'] is None
+    assert check(a, root, undone.json())[0].json()['purchased_by'] == str(ids['a'])
+
+
+def test_the_migration_finds_earlier_buyers(imports_api):
+    from sqlalchemy import text
+    from importlib import import_module
+    _, engine, ids, app, a = imports_api
+    root, b = f'/api/v1/households/{ids["x"]}', client(app, 'b')
+    kept, undone = manual(a, root), manual(a, root)
+    check(b, root, kept)
+    check(b, root, check(b, root, undone)[0].json(), False)
+    source = open(import_module('pathlib').Path(__file__).parents[1]/'migrations/versions/0030_buyers_and_distinct_colors.py').read()
+    statement = source.split('op.execute("""')[1].split('""")')[0]
+    with engine.begin() as connection:
+        connection.execute(text('UPDATE shopping_items SET purchased_by = NULL'))
+        connection.exec_driver_sql(statement)
+        rows = dict(connection.execute(text('SELECT id, purchased_by FROM shopping_items')).all())
+    assert {str(key): value for key, value in rows.items()} == {kept['id']: ids['b'], undone['id']: None}

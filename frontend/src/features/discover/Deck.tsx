@@ -30,7 +30,7 @@ function direction(dx:number,dy:number):Choice|null{
 }
 
 /** One card at a time. The server decides which card comes next and when the week is covered. */
-export function Deck({household,round,busy,undo,onVote,onOptions}:{household:string;round:Round;busy:boolean;undo:ReactNode;onVote:(recipe:string,choice:Choice)=>void;onOptions:()=>void}){
+export function Deck({household,round,busy,offline,undo,onVote,onWish,onOptions}:{household:string;round:Round;busy:boolean;offline:boolean;undo:ReactNode;onVote:(recipe:string,choice:Choice)=>void;onWish:()=>void;onOptions:()=>void}){
   const {t}=useI18n();const [detail,setDetail]=useState('');
   const gesture=useRef<{x:number;y:number;id:number}|null>(null);const dragged=useRef(false);
   const {recipe:next,dish_type:kind}=round.queue[0];const upcoming=round.queue[1]?.recipe;
@@ -66,9 +66,10 @@ export function Deck({household,round,busy,undo,onVote,onOptions}:{household:str
   return <div className="deck">
     <div className="deck-heading">
       <progress value={voted} max={voted+round.remaining.least} aria-label={t('discover.progress')}/>
-      <h2 id="discover-title">{t(`discover.goal.${kind as 'main'}`)}</h2>
-      <span className="cards-left">{t('discover.left',{range:rangeText(round.remaining)})}</span>
+      <div className="deck-title"><h2 id="discover-title">{t(`discover.goal.${kind as 'main'}`)}</h2>
+        <span className="cards-left">{t('discover.left',{range:rangeText(round.remaining)})}</span></div>
       {undo}
+      <button className="icon-button" title={t('wish.title')} aria-label={t('wish.title')} disabled={offline} onClick={onWish}><Icon name="search" size={20}/></button>
       <button className="icon-button" title={t('discover.options')} aria-label={t('discover.options')} onClick={onOptions}><Icon name="sliders" size={20}/></button>
     </div>
     <div className="card-stack">{upcoming?.thumbnail_url&&<img key={upcoming.id} className="upcoming" src={upcoming.thumbnail_url} alt="" draggable={false}/>}
@@ -77,7 +78,7 @@ export function Deck({household,round,busy,undo,onVote,onOptions}:{household:str
       onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd}>
       <RecipePhoto url={next.thumbnail_url} title={next.title} decorative/>
       <span className="dish-caption">
-        <span className="dish-tag">{next.emojis.slice(0,3).join(' ')} {next.tags[0]}</span>
+        <span className="dish-tag">{next.emojis.slice(0,3).join(' ')} {next.cuisine?t(`cuisine.${next.cuisine}`):next.tags[0]}</span>
         <span className="dish-title" aria-live="polite">{next.title}</span>
         <KeyFacts minutes={next.total_min} nutrition={next.nutrition}/>
         {next.nutrition.status!=='complete'&&<span className="dish-warning">{t(next.nutrition.status==='needs_review'?'nutrition.review':next.nutrition.status==='partial'?'nutrition.partialDay':'nutrition.unknown')}</span>}
@@ -88,11 +89,11 @@ export function Deck({household,round,busy,undo,onVote,onOptions}:{household:str
     <VoteButtons busy={busy} onVote={vote}/>
     {detail===next.id&&<Sheet title={next.title} onClose={()=>setDetail('')}>
       <KeyFacts minutes={next.total_min} nutrition={next.nutrition}/>
-      <div className="tags">{next.tags.map(tag=><span key={tag}>{tag}</span>)}{next.manual_tags?.map(tag=><span key={tag}>{t(`nutrition.manual.${tag}`)}</span>)}</div>
+      <div className="tags">{next.cuisine&&<span>{t(`cuisine.${next.cuisine}`)}</span>}{next.tags.map(tag=><span key={tag}>{tag}</span>)}{next.manual_tags?.map(tag=><span key={tag}>{t(`nutrition.manual.${tag}`)}</span>)}</div>
       <p>{next.servings===null?t('library.unknownServings'):t('servings',{count:Number(next.servings)})}</p>
       {next.active_min!=null&&<p>{t('library.activeTime',{time:t('time.minutes',{count:next.active_min})})}</p>}
       <NutritionSummary value={next.nutrition} details/>
-      <PinnedDetails key={next.id} household={household} round={round.id} recipe={next.id}/>
+      <PinnedDetails key={next.id} path={`/households/${household}/rounds/${round.id}/recipes/${next.id}`}/>
       <VoteButtons busy={busy} onVote={vote}/>
     </Sheet>}
   </div>;

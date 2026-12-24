@@ -9,15 +9,17 @@ from app.core.errors import ErrorResponse,fail
 from app.core.storage import Storage
 from app.modules.recipes import service
 from app.modules.recipes.models import Media
-from app.modules.recipes.schemas import DishType,FactsBody,FactsView,RecipeDetail,RecipeList,RecipePatch
+from app.modules.recipes.search import Filters
+from app.modules.recipes.schemas import Cuisine,DishType,FactsBody,FactsView,RecipeDetail,RecipeList,RecipePatch
 
 router=APIRouter(prefix='/api/v1/households/{household_id}',dependencies=[],responses={code:{'model':ErrorResponse} for code in (401,403,404,409,422,503)})
 
 
 @router.get('/recipes',response_model=RecipeList)
 def recipes(context:MembershipContext=Depends(require_membership),db:Session=Depends(get_db,scope='function'),
-            cursor:str|None=None,limit:int=Query(default=20,ge=1,le=100),dish_type:DishType|None=None):
-    return service.list_recipes(db,context.household.id,cursor,limit,dish_type)
+            cursor:str|None=None,limit:int=Query(default=20,ge=1,le=100),dish_type:DishType|None=None,
+            q:str=Query(default='',max_length=100),cuisine:Cuisine|None=None,max_min:int|None=Query(default=None,ge=1,le=100000)):
+    return service.list_recipes(db,context.household.id,cursor,limit,Filters(q,dish_type,cuisine,max_min))
 
 
 @router.get('/recipe-facts',response_model=list[FactsView])

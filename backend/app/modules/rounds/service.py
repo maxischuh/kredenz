@@ -1,9 +1,9 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from sqlalchemy import select
 from app.core.errors import fail
 from app.modules.accounts.models import Membership
-from app.modules.plans import needs as week_needs
+from app.modules.plans import needs as week_needs, service as plans
 from app.modules.plans.models import Plan
 from app.modules.recipes import facts
 from app.modules.recipes.models import Recipe, RecipeVersion
@@ -53,16 +53,21 @@ class Table:
     groups: dict  # dish type -> recipe IDs in dealing order
     needed: dict
     votes: dict  # recipe ID -> {membership ID: choice}
+    wished: frozenset = field(default_factory=frozenset)
 
     def due(self, voter):
-        return [(kind,card) for kind,cards in self.groups.items() for card in dealing.due(cards,self.votes,self.voters,voter,self.needed.get(kind,0))]
+        return [(kind,card) for kind,cards in self.groups.items() for card in dealing.due(cards,self.votes,self.voters,voter,self.needed.get(kind,0),self.wished)]
 
     def remaining(self, voter):
-        parts=[dealing.remaining(cards,self.votes,self.voters,voter,self.needed.get(kind,0)) for kind,cards in self.groups.items()]
+        parts=[dealing.remaining(cards,self.votes,self.voters,voter,self.needed.get(kind,0),self.wished) for kind,cards in self.groups.items()]
         return SwipeRange(least=sum(part.least for part in parts),most=sum(part.most for part in parts))
 
     def found(self, kind):
         return dealing.found(self.groups.get(kind,()),self.votes,self.voters)
+
+    def places(self, kind, amount):
+        """Dishes the week takes: the normal amount, or more when more wishes than that were agreed."""
+        return max(amount,min(7,len(self.wished.intersection(self.found(kind)))))
 
     def missing(self):
         return {kind:needed-len(self.found(kind)) for kind,needed in self.needed.items() if needed>len(self.found(kind))}
@@ -75,14 +80,16 @@ class Table:
 def table(db,record):
     eligible=voters(db,record)
     needed=week_needs.read(db,record.household_id).by_type()
-    groups={kind:[] for kind in needed}
-    for recipe_id,kind in db.execute(select(RoundRecipe.recipe_id,RoundRecipe.dish_type).where(RoundRecipe.household_id==record.household_id,RoundRecipe.round_id==record.id).order_by(RoundRecipe.position,RoundRecipe.recipe_id)):
+    groups,wished={kind:[] for kind in needed},set()
+    for recipe_id,kind,wish in db.execute(select(RoundRecipe.recipe_id,RoundRecipe.dish_type,RoundRecipe.wished).where(RoundRecipe.household_id==record.household_id,RoundRecipe.round_id==record.id).order_by(RoundRecipe.position,RoundRecipe.recipe_id)):
         groups.setdefault(kind,[]).append(recipe_id)
+        if wish:
+            wished.add(recipe_id)
     votes={}
     for vote in db.scalars(select(Vote).where(Vote.household_id==record.household_id,Vote.round_id==record.id,Vote.membership_id.in_(eligible))):
         votes.setdefault(vote.recipe_id,{})[vote.membership_id]=vote.choice
     # A closed round is history: later changes of the weekly amounts never ask for more votes.
-    return Table(frozenset(eligible),groups,{} if record.state=='closed' else needed,votes)
+    return Table(frozenset(eligible),groups,{} if record.state=='closed' else needed,votes,frozenset(wished))
 
 
 def results(db,record):
@@ -116,7 +123,7 @@ def view(db,record,actor_id):
     return RoundView(id=record.id,revision=record.revision,week_start=record.week_start,state=record.state,
         membership_ids=sorted(current.voters),eligible=actor_id in current.voters,status=status,remaining=current.remaining(actor_id),
         queue=[DealtCard(dish_type=kind,recipe=by_id[card]) for kind,card in due[:AHEAD]],
-        groups=[RoundGroup(dish_type=kind,needed=amount,found=[by_id[card] for card in found[kind]]) for kind,amount in needed.items() if amount or found[kind]],
+        groups=[RoundGroup(dish_type=kind,needed=current.places(kind,amount),found=[by_id[card] for card in found[kind]]) for kind,amount in needed.items() if amount or found[kind]],
         own_choices=[OwnChoice(dish_type=kind,recipe=by_id[vote.recipe_id],choice=vote.choice) for vote,kind in own],
         progress=progress,more_available=status=='short' and record.state=='open' and bool(extra(db,record,current)))
 
@@ -163,6 +170,50 @@ def week(db,context,week_start):
         plan=WeekPlan(id=settled.id,state=settled.state) if settled else None,round=view(db,record,context.membership.id) if record else None)
 
 
+def begin(db,household_id,week_start,members,now):
+    record=Round(household_id=household_id,week_start=week_start,state='open',updated_at=now)
+    db.add(record);db.flush()
+    for member_id in members:
+        db.add(RoundMember(household_id=household_id,round_id=record.id,membership_id=member_id,active=True,updated_at=now))
+    db.flush()
+    return record
+
+
+def wish(db,context,body,now):
+    """Put a dish somebody has in mind into the vote of a week, starting the vote if necessary."""
+    hh=context.household.id
+    pair=db.execute(select(Recipe,RecipeVersion).join(RecipeVersion,(RecipeVersion.household_id==Recipe.household_id)&(RecipeVersion.id==Recipe.current_version_id)).where(
+        Recipe.household_id==hh,Recipe.id==body.recipe_id,Recipe.archived_at.is_(None))).first()
+    if pair is None:
+        fail(404,'NOT_FOUND','The recipe was not found.')
+    recipe,version=pair
+    if db.scalar(select(Plan.id).where(Plan.household_id==hh,Plan.week_start==body.week_start,Plan.state=='confirmed')):
+        fail(409,'WEEK_CONFIRMED','The plan of this week is already confirmed.')
+    needs=week_needs.read(db,hh)
+    kind=deck.type_for(facts.for_recipes(db,hh,[pair])[recipe.id].dish_types,needs.by_type())
+    if kind not in needs.by_type():
+        fail(409,'RECIPE_NOT_PLANNABLE','Sauces and drinks have no place in the week.')
+    if plans.effective_base(db,version) is None:
+        fail(409,'SERVINGS_REQUIRED','Set the serving count of the recipe first.')
+    record=db.scalar(select(Round).where(Round.household_id==hh,Round.week_start==body.week_start))
+    if record is None:
+        record=begin(db,hh,body.week_start,needs.members,now)
+        place(db,record,[(recipe,kind)],now)
+        sizes={dish_type:dealing.deal_size(amount,len(needs.members)) for dish_type,amount in needs.by_type().items()}
+        place(db,record,deck.Library(db,hh).deal(db,body.week_start,sizes,(recipe.id,)),now,1)
+    editable(record)
+    dealt=select(RoundRecipe).where(RoundRecipe.household_id==hh,RoundRecipe.round_id==record.id)
+    card=db.scalar(dealt.where(RoundRecipe.recipe_id==recipe.id))
+    if card is None:
+        place(db,record,[(recipe,kind)],now,len(db.scalars(dealt).all()))
+        card=db.scalar(dealt.where(RoundRecipe.recipe_id==recipe.id))
+    if not card.wished:
+        card.wished=True;card.revision+=1;card.updated_at=now
+        record.revision+=1;record.updated_at=now
+    vote(db,context,record,recipe.id,'favorite',now)
+    return view(db,record,context.membership.id)
+
+
 def create(db,context,body,now):
     hh=context.household.id
     if db.scalar(select(Round.id).where(Round.household_id==hh,Round.week_start==body.week_start)):
@@ -183,11 +234,7 @@ def create(db,context,body,now):
         known=facts.for_recipes(db,hh,pairs)
         order={recipe_id:position for position,recipe_id in enumerate(body.recipe_ids)}
         dealt=[(recipe,deck.type_for(known[recipe.id].dish_types,needs.by_type())) for recipe,_ in sorted(pairs,key=lambda pair:order[pair[0].id])]
-    record=Round(household_id=hh,week_start=body.week_start,state='open',updated_at=now)
-    db.add(record);db.flush()
-    for member_id in members:
-        db.add(RoundMember(household_id=hh,round_id=record.id,membership_id=member_id,active=True,updated_at=now))
-    db.flush()
+    record=begin(db,hh,body.week_start,members,now)
     place(db,record,dealt,now)
     partner.answer(db,context.household,record,now)
     return view(db,record,context.membership.id)
@@ -214,12 +261,17 @@ def vote(db,context,record,recipe_id,choice,now):
     editable(record)
     if context.membership.id not in voters(db,record):
         fail(403,'VOTER_REQUIRED','You are not participating in this round.')
-    if not db.scalar(select(RoundRecipe.id).where(RoundRecipe.household_id==record.household_id,RoundRecipe.round_id==record.id,RoundRecipe.recipe_id==recipe_id)):
+    card=db.scalar(select(RoundRecipe).where(RoundRecipe.household_id==record.household_id,RoundRecipe.round_id==record.id,RoundRecipe.recipe_id==recipe_id))
+    if card is None:
         fail(404,'NOT_FOUND','The round recipe was not found.')
     existing=db.scalar(select(Vote).where(Vote.household_id==record.household_id,Vote.round_id==record.id,Vote.recipe_id==recipe_id,Vote.membership_id==context.membership.id))
     if choice is None:
         if existing:
             db.delete(existing);record.revision+=1;record.updated_at=now
+            db.flush()
+            # Once nobody has an opinion on it any more, a wish is an ordinary card again.
+            if card.wished and not db.scalar(select(Vote.id).where(Vote.household_id==record.household_id,Vote.round_id==record.id,Vote.recipe_id==recipe_id).limit(1)):
+                card.wished=False;card.revision+=1;card.updated_at=now
         db.flush();return None
     if existing is None:
         existing=Vote(household_id=record.household_id,round_id=record.id,membership_id=context.membership.id,recipe_id=recipe_id,choice=choice,updated_at=now)

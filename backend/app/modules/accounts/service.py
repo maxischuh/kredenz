@@ -40,6 +40,30 @@ def find_avatar(db: Session, user_id: UUID) -> UserAvatar | None:
     return db.scalar(select(UserAvatar).where(UserAvatar.user_id == user_id))
 
 
+# Neighbors in this order are easy to tell apart, so small households get the clearest colors.
+COLORS = ('orange', 'blue', 'green', 'purple', 'red', 'teal', 'pink', 'gray')
+
+
+def taken_colors(db: Session, user_id: UUID) -> set[str]:
+    """Colors of everyone sharing a household with this user, or nothing once all colors are in use."""
+    own = select(Membership.household_id).where(Membership.user_id == user_id, Membership.left_at.is_(None))
+    housemates = select(Membership.user_id).where(Membership.household_id.in_(own), Membership.left_at.is_(None), Membership.user_id != user_id)
+    taken = {color or 'orange' for color in db.scalars(select(UserAvatar.color).select_from(User).outerjoin(UserAvatar, UserAvatar.user_id == User.id).where(User.id.in_(housemates)))}
+    return taken if len(taken) < len(COLORS) else set()
+
+
+def lock_colors(db: Session) -> None:
+    # A user can share several households, so one row serializes all color changes of the installation.
+    db.scalar(select(Installation.id).where(Installation.id == 1).with_for_update())
+
+
+def choose_color(db: Session, user_id: UUID, color: str, now) -> UserAvatar:
+    lock_colors(db)
+    if color in taken_colors(db, user_id):
+        fail(409, 'AVATAR_COLOR_TAKEN', 'Somebody in the household already uses this color.')
+    return change_avatar(db, user_id, now, color=color)
+
+
 def change_avatar(db: Session, user_id: UUID, now, **changes) -> UserAvatar:
     # The user lock also serializes the first change, when there is no avatar row yet.
     db.scalar(select(User.id).where(User.id == user_id).with_for_update())
@@ -100,6 +124,11 @@ def add_member(db: Session, household_id: UUID, login_name: str, now) -> Members
     member = Membership(household_id=household_id, user_id=user.id, joined_at=now, updated_at=now)
     db.add(member)
     db.flush()
+    # Colors tell housemates apart, for example on the shopping list.
+    lock_colors(db)
+    avatar, taken = find_avatar(db, user.id), taken_colors(db, user.id)
+    if (avatar.color if avatar else 'orange') in taken:
+        change_avatar(db, user.id, now, color=next(color for color in COLORS if color not in taken))
     return member
 
 

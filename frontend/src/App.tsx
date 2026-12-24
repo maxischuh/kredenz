@@ -14,6 +14,7 @@ import {WeekView} from './features/week/WeekView';
 import {DiscoverView} from './features/discover/DiscoverView';
 import {LibraryView} from './features/library/LibraryView';
 import {ShoppingView} from './features/shopping/ShoppingView';
+import {OfflineStatus} from './offline/OfflineStatus';
 import {VersionLabel} from './Version';
 
 function Workspace() {
@@ -43,6 +44,7 @@ function Workspace() {
   const account=route.destination==='admin'||!me||route.destination==='account'||!selected;
   return <><div className="app-scroll" onScroll={()=>{places.current[previous.current.destination]=pageTop();}}><div className={'app-shell'+(!me?' signed-out':'')+(route.destination==='discover'?' discover-active':'')}>
     <header className="app-header"><div className="brand"><a href={destinationHref('library',selected)} aria-label="Kredenz"><BrandMark/><h1>Kredenz</h1></a></div>
+      {me && selected && <OfflineStatus key={'offline:'+ownerKey} destination={route.destination} recipe={route.recipe}/>}
       {me && <a className="profile-link" href={destinationHref('account',selected)} title={me.login+' · '+t('settings.title')}><span className="sr">{me.login} · {t('settings.title')}</span><Avatar login={me.login} color={me.avatar?.color} pictureId={me.avatar?.picture_id}/></a>}
     </header>
     <main className="workspace">

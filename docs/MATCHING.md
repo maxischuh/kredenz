@@ -34,12 +34,22 @@ People vote once a week and see no more cards than the week needs. `rounds/deali
 
 A week with a confirmed plan, or a draft filled from its vote, is set: Discover then says so and shows no cards.
 
+## Wishes
+
+Someone who already knows what they want finds the dish in Discover or opens its recipe, instead of waiting for its card.
+
+- A wish is that person's favourite vote and starts the week's vote if nobody has yet. The usual cards are still dealt around it.
+- The others see it before all other cards, even when the week is already covered. A no rejects it like any dish. Taking the vote back also takes back the wish.
+- The card does not say that it is a wish or whose, because votes are private.
+- Agreed wishes count beyond the normal week, up to seven per type. A wished dessert gets a place even if the week normally has none.
+- Sauces, drinks and recipes without a serving count cannot be wished for, nor can anything for a confirmed week.
+
 ## Filling the week
 
-`plans/filling.py` turns a complete round into a new draft. Matches are ordered by score, with a stable draw for ties.
+`plans/filling.py` turns a complete round into a new draft. Agreed wishes come first, then matches by score, with a stable draw for ties.
 
 - Each main is used once. Seven dinners are split over the winners; with too few winners a dish lasts at most two days and the remaining days are reported as gaps.
-- Lunch is the previous evening's dish in the same production. Dishes marked as good leftovers get the longer blocks, treats move towards the weekend.
+- Mains are cooked for dinner. Lunch is the previous evening's dish in the same production, or the one from two evenings before if yesterday's is marked as a poor leftover and the older one keeps. Monday's lunch stays open, because Sunday belongs to another week. Only a household without dinners cooks for lunch. Dishes marked as good leftovers get the longer blocks, treats move towards the weekend.
 - Side dishes join dinners, one evening each, with the dinner portions.
 - Breakfasts start with Sunday and Saturday. A snack covers up to three days, a dessert Saturday and Sunday, limited by the recipe's own yield.
 - Portions are split evenly over active members and can be edited afterwards.

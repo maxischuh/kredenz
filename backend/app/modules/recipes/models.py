@@ -79,7 +79,9 @@ class RecipeFacts(RecordMixin, Base):
     # Who decided dish_types and treat. A person's choice survives later agent files.
     origin: Mapped[str] = mapped_column(String(10))
     good_leftover: Mapped[bool | None] = mapped_column()
+    # The label of an agent file. A person's choice is own_cuisine: a group, 'none', or null when nobody chose.
     cuisine: Mapped[str | None] = mapped_column(String(80))
+    own_cuisine: Mapped[str | None] = mapped_column(String(20))
     active_min: Mapped[int | None] = mapped_column(Integer)
     parts: Mapped[list] = mapped_column(JSONB, default=list)
     questions: Mapped[list] = mapped_column(JSONB, default=list)
@@ -91,6 +93,7 @@ class RecipeFacts(RecordMixin, Base):
         ForeignKeyConstraint(['household_id','recipe_id'],['recipes.household_id','recipes.id']),
         UniqueConstraint('household_id','recipe_id',name='uq_recipe_facts'),
         CheckConstraint("origin IN ('agent','user')",name='recipe_facts_origin'),
+        CheckConstraint("own_cuisine IN ('asian', 'indian', 'middle_eastern', 'mediterranean', 'italian', 'european', 'mexican', 'american', 'none')",name='recipe_facts_own_cuisine'),
         CheckConstraint('jsonb_array_length(dish_types) > 0',name='recipe_facts_has_type'),
         CheckConstraint('active_min IS NULL OR active_min >= 0',name='recipe_facts_active_time'),
     )

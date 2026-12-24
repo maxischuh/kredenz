@@ -38,9 +38,12 @@ def seed_before_username_links(engine):
         # The demo marks arrive with 0027.
         connection.execute(text('ALTER TABLE users ADD demo varchar(10)'))
         connection.execute(text('ALTER TABLE households ADD demo boolean'))
+        # Joining a household looks at the colors of housemates, which arrive with 0024.
+        connection.execute(text('CREATE TABLE user_avatars (id uuid, revision integer, updated_at timestamptz, user_id uuid, color varchar(10), picture_id uuid, picture bytea)'))
     ids = seed(engine)
     with engine.begin() as connection:
         connection.execute(text('DROP TABLE installation'))
+        connection.execute(text('DROP TABLE user_avatars'))
         connection.execute(text('ALTER TABLE users DROP demo'))
         connection.execute(text('ALTER TABLE households DROP demo'))
     return ids
