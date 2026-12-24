@@ -73,7 +73,7 @@ struct Photo: View {
         empty
             .overlay {
                 if let image = image ?? Pictures.shared.ready(url, pixels) { Image(uiImage: image).resizable().scaledToFill().transition(.opacity) }
-                else { IconView(.bowl, size: pixels == Photo.small ? 26 : 54).foregroundStyle(Color.outline.opacity(0.7)) }
+                else { Bowl(height: pixels == Photo.small ? 26 : 54).foregroundStyle(Color.outline.opacity(0.7)) }
             }
             .clipped()
             .task(id: url) {

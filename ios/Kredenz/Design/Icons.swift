@@ -2,7 +2,6 @@ import SwiftUI
 
 /// The thin line icons of the web app, from `frontend/src/Icon.tsx`.
 enum Icon: String, CaseIterable {
-    case bowl = "M2 11h20a10 10 0 0 1-20 0ZM9 21h6M7 7c2-2-2-3 0-5m5 5c2-2-2-3 0-5m5 5c2-2-2-3 0-5"
     case unlock = "M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0M12 14v3"
     case sliders = "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0M18 17a2 2 0 1 0-4 0 2 2 0 1 0 4 0"
     case search = "M10.5 3a7.5 7.5 0 1 1 0 15 7.5 7.5 0 1 1 0-15M16 16l5 5"

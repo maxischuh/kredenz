@@ -44,7 +44,7 @@ struct RecipeView: View {
             VStack(spacing: 8) {
                 TimerStrip()
                 if !recipe.instructions.isEmpty {
-                    Button { cooking = true } label: { HStack(spacing: 9) { IconView(.bowl, size: 21); Text(t("ios.cook.start")) } }.buttonStyle(FloatingButton()).accessibilityIdentifier("cook")
+                    Button { cooking = true } label: { HStack(spacing: 9) { Bowl(height: 22); Text(t("ios.cook.start")) } }.buttonStyle(FloatingButton()).accessibilityIdentifier("cook")
                 }
             }
             .padding(.bottom, 6)

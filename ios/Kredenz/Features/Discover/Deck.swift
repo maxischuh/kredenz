@@ -126,7 +126,7 @@ private struct Card: View {
         ZStack(alignment: .bottom) {
             if recipe.thumbnailUrl == nil {
                 RadialGradient(colors: [.plate, .plateRim], center: .init(x: 0.68, y: 0.32), startRadius: 0, endRadius: space.size.height * 0.55)
-                IconView(.bowl, size: 84).foregroundStyle(Color.onPhoto).frame(maxHeight: .infinity).offset(y: -space.size.height * 0.16)
+                Bowl(height: 84).foregroundStyle(Color.onPhoto).frame(maxHeight: .infinity).offset(y: -space.size.height * 0.16)
             } else { Photo(recipe.thumbnailUrl, pixels: Photo.large, empty: .photoShade) }
             LinearGradient(stops: [.init(color: .photoShade.opacity(0.62), location: 0), .init(color: .clear, location: 0.24), .init(color: .clear, location: 0.42), .init(color: .photoShade.opacity(0.9), location: 0.78), .init(color: .photoShade, location: 1)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 10) {
