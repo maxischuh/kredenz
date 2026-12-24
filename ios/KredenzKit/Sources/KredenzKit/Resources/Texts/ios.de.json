@@ -23,5 +23,9 @@
   "ios.shopping.addNow": "Hinzufügen",
   "ios.shopping.details": "Details",
   "ios.filter.title": "Filter",
-  "errors.IOS_UPDATE_NEEDED": "Diese App versteht die Antwort von Kredenz nicht. Aktualisiere die App oder deinen Kredenz-Server."
+  "errors.IOS_UPDATE_NEEDED": "Diese App versteht die Antwort von Kredenz nicht. Aktualisiere die App oder deinen Kredenz-Server.",
+  "ios.recipe.add": "Rezept hinzufügen",
+  "ios.filter.active": "Filter ist aktiv",
+  "ios.timer.running": "Noch {{time}}",
+  "ios.filter.any": "Alle"
 }

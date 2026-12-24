@@ -40,6 +40,8 @@ import SwiftUI
     /// A plan another screen wants the week to show, with what could not be filled.
     var plan: String?
     var gaps: [Schemas.WeekGap] = []
+    /// The week Discover should open on, for example after a wish.
+    var week: String?
     var settings = false
     func openWeek(_ plan: String? = nil, gaps: [Schemas.WeekGap] = []) { self.plan = plan; self.gaps = gaps; tab = .week }
 }

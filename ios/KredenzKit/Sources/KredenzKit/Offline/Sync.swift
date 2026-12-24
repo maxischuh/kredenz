@@ -187,7 +187,7 @@ extension Household {
             }
         }
         for week in [monday, Format.adding(7, to: monday)] { _ = try await read("/rounds/week?week_start=" + week, as: Schemas.VotingWeek.self) }
-        _ = try await read("/recipes?limit=100", as: Schemas.RecipeList.self)
+        _ = try await read("/recipes", as: Schemas.RecipeList.self)
         try await api.store.trimCopies(scope)
     }
 }
