@@ -5,8 +5,8 @@
 @font-face{font-family:"EB Garamond";font-weight:400 800;font-display:swap;src:url(fonts/eb-garamond-ipa.woff2) format("woff2");unicode-range:U+025B,U+0281,U+02C8}
 @font-face{font-family:"EB Garamond";font-weight:400 800;font-style:italic;font-display:swap;src:url(fonts/eb-garamond-beta.woff2) format("woff2");unicode-range:U+03B2}
 @font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(fonts/figtree.woff2) format("woff2")}
-:root{color-scheme:light dark;--page:#fef2f2;--ink:#7c2d12;--quiet:#86574a;--accent:#f97316;--field:#fdd8be;--link:#a84d0d;--line:#7c2d1226;--panel:#fff;--bezel:#3b1206}
-@media(prefers-color-scheme:dark){:root{--page:#341308;--ink:#fef2f2;--quiet:#dac4bd;--field:#5e2a10;--link:#fbab73;--line:#fef2f22e;--panel:#451a0b;--bezel:#150602}}
+:root{color-scheme:light dark;--page:#fef2f2;--ink:#7c2d12;--quiet:#86574a;--accent:#f97316;--field:#fdd8be;--link:#a84d0d;--line:#7c2d1226;--panel:#fff}
+@media(prefers-color-scheme:dark){:root{--page:#341308;--ink:#fef2f2;--quiet:#dac4bd;--field:#5e2a10;--link:#fbab73;--line:#fef2f22e;--panel:#451a0b}}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--page);color:var(--ink);font:400 1.25rem/1.45 "EB Garamond",Georgia,serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -39,9 +39,13 @@ header nav a:hover{text-decoration:underline;text-decoration-color:var(--accent)
 .github{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .github a{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .actions a:hover{text-decoration:underline;text-decoration-thickness:1.5px}
-.phone{background:var(--bezel);padding:9px;border-radius:44px}
-.phone img{border-radius:35px;width:100%}
-.stage{position:relative;align-self:end;height:clamp(430px,48vw,620px);overflow:hidden}
+/* Frame: images/iphone.webp, 434 x 886 units, screen from 22,19 to 412,867. The status bar keeps the camera off the screenshot; --bar is the color of its top edge. */
+.phone{position:relative;aspect-ratio:434/886;container-type:inline-size;--bar:#fef2f2;--status:#1b0a04;--icons:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 69 13' fill='%231b0a04'%3E%3Crect y='8' width='3' height='4' rx='1'/%3E%3Crect x='5' y='6' width='3' height='6' rx='1'/%3E%3Crect x='10' y='3' width='3' height='9' rx='1'/%3E%3Crect x='15' width='3' height='12' rx='1'/%3E%3Cpath d='M24.5 4a10.5 10.5 0 0 1 15 0M27.3 7a6.5 6.5 0 0 1 9.4 0' fill='none' stroke='%231b0a04' stroke-width='2'/%3E%3Cpath d='M32 12l-2.3-2.5a3.3 3.3 0 0 1 4.600 0z'/%3E%3Crect x='45.5' y='.5' width='20' height='11' rx='3.5' fill='none' stroke='%231b0a04' stroke-opacity='.45'/%3E%3Crect x='47' y='2' width='17' height='8' rx='2'/%3E%3Crect x='67' y='4' width='1.5' height='4' rx='.7'/%3E%3C/svg%3E")}
+.phone.photo{--bar:#3e2f29;--status:#fef2f2;--icons:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 69 13' fill='%23fef2f2'%3E%3Crect y='8' width='3' height='4' rx='1'/%3E%3Crect x='5' y='6' width='3' height='6' rx='1'/%3E%3Crect x='10' y='3' width='3' height='9' rx='1'/%3E%3Crect x='15' width='3' height='12' rx='1'/%3E%3Cpath d='M24.5 4a10.5 10.5 0 0 1 15 0M27.3 7a6.5 6.5 0 0 1 9.4 0' fill='none' stroke='%23fef2f2' stroke-width='2'/%3E%3Cpath d='M32 12l-2.3-2.5a3.3 3.3 0 0 1 4.600 0z'/%3E%3Crect x='45.5' y='.5' width='20' height='11' rx='3.5' fill='none' stroke='%23fef2f2' stroke-opacity='.45'/%3E%3Crect x='47' y='2' width='17' height='8' rx='2'/%3E%3Crect x='67' y='4' width='1.5' height='4' rx='.7'/%3E%3C/svg%3E")}
+.phone::before{content:"9:41";position:absolute;inset:2.1% 5% auto;height:5.6%;padding-left:9.5cqw;border-radius:11cqw 11cqw 0 0;background:var(--icons) right 7cqw center/16cqw auto no-repeat var(--bar);color:var(--status);font:600 3.9cqw/11.6cqw Figtree,sans-serif}
+.phone::after{content:"";position:absolute;inset:0;background:url(images/iphone.webp) center/100% 100%}
+.phone img{position:absolute;left:5%;top:7.45%;width:90%;height:90.5%;object-fit:cover;object-position:top;border-radius:0 0 11cqw 11cqw}
+.stage{position:relative;align-self:end;width:100%;aspect-ratio:1/1.13;max-height:606px;overflow:hidden}
 .stage .phone{position:absolute;width:min(300px,56%)}
 .stage .back{right:0;top:12%}
 .stage .front{left:4%;top:2%}
@@ -49,12 +53,15 @@ section{padding-block:clamp(48px,7vw,100px)}
 h2{font:600 clamp(2.2rem,4.6vw,3.3rem)/1.04 "EB Garamond",Georgia,serif;letter-spacing:-.02em;text-wrap:balance}
 .lead{margin-top:.6em;font-size:clamp(1.3rem,2vw,1.5rem);font-style:italic;color:var(--quiet);max-width:34em}
 .week{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px);margin:clamp(28px,4vw,56px) 0 0;padding:0;list-style:none}
-.week .shot{height:clamp(360px,42vw,500px);overflow:hidden;background:var(--field);border-radius:16px;padding:26px 14% 0}
-.week .phone{padding:7px;border-radius:34px}.week .phone img{border-radius:27px}
+.week .shot{aspect-ratio:1/1.42;overflow:hidden;background:var(--field);border-radius:16px;padding:26px 14% 0}
 h3{font:600 1.65rem/1.1 "EB Garamond",Georgia,serif;letter-spacing:-.012em}
 .week h3{margin-top:.8em}.week p,.promises p{margin-top:.35em}
 .library{padding-top:0}
-.library figure{margin-top:clamp(28px,4vw,48px);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+/* Frame: images/macbook.webp, 740 x 450 units, screen from 72,11 to 668,398, with room for the camera above the screenshot */
+.laptop{position:relative;aspect-ratio:740/450;margin-top:clamp(28px,4vw,48px)}
+.laptop::before{content:"";position:absolute;inset:2.3% 9.6% 80%;border-radius:8px 8px 0 0;background:#fef2f2}
+.laptop::after{content:"";position:absolute;inset:0;background:url(images/macbook.webp) center/100% 100%}
+.laptop img{position:absolute;left:9.65%;top:5.6%;width:80.7%;height:83%}
 .promises{background:#7c2d12;color:#fef2f2}
 .promises .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(26px,3.6vw,48px) clamp(28px,6vw,88px);margin-top:clamp(28px,4vw,52px)}
 .promises .grid>div{border-top:1px solid #fef2f259;padding-top:.8em}
@@ -81,11 +88,11 @@ footer .credits{display:block;font-weight:400;margin:.6em 0 0}footer .credits li
 footer .version{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 @media(max-width:820px){
  .hero .wrap{grid-template-columns:minmax(0,1fr)}
- .hero::before{inset:auto 0 0 0;height:330px}
+ .hero::before{inset:auto 0 0 0;height:min(330px,75vw)}
  .actions{padding-bottom:0}
- .stage{height:440px;width:min(100%,440px);margin-inline:auto}
+ .stage{width:min(100%,440px);margin-inline:auto}
  .week,.start,.gear,.promises .grid{grid-template-columns:minmax(0,1fr)}
- .week .shot{height:400px;padding-inline:max(14%,calc(50% - 140px))}
+ .week .shot{height:400px;aspect-ratio:auto;padding-inline:max(14%,calc(50% - 140px))}
 }
 @media(max-width:480px){header nav{gap:0 18px}header nav a{order:2}header nav .brand{order:0;flex:1 0 60%}header nav a:last-child{order:1}header nav a:nth-last-child(2){display:none}.actions{gap:9px}.actions a{padding-inline:1.1em}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
