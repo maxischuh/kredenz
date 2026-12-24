@@ -59,10 +59,11 @@ def avatar_result(avatar: UserAvatar | None) -> AvatarResult:
 
 
 def active_members(db: Session, household_id: UUID) -> list[MemberResult]:
-    rows = db.execute(select(Membership, User.login_normalized).join(User).where(
+    rows = db.execute(select(Membership, User.login_normalized, UserAvatar.color, UserAvatar.picture_id).select_from(Membership).join(User).outerjoin(UserAvatar, UserAvatar.user_id == User.id).where(
         Membership.household_id == household_id, Membership.left_at.is_(None),
     ).order_by(User.login_normalized, Membership.id)).all()
-    return [MemberResult(membership_id=member.id, user_id=member.user_id, login=login) for member, login in rows]
+    return [MemberResult(membership_id=member.id, user_id=member.user_id, login=login, avatar=AvatarResult(color=color or 'orange', picture_id=picture_id))
+            for member, login, color, picture_id in rows]
 
 
 @router.get('/me', response_model=MeResult)
@@ -72,7 +73,7 @@ def me(session: LoginSession = Depends(require_session), db: Session = Depends(g
         Membership.user_id == session.user_id, Membership.left_at.is_(None),
     ).order_by(Household.name, Household.id))
     return MeResult(user_id=user.id, login=user.login_normalized, csrf_token=session.csrf_token, ui_language=user.ui_language,
-                    avatar=avatar_result(service.find_avatar(db, user.id)), households=[
+                    avatar=avatar_result(service.find_avatar(db, user.id)), taken_colors=sorted(service.taken_colors(db, user.id)), households=[
         HouseholdResult(id=household.id, name=household.name, timezone=household.timezone, demo=household.demo) for household in households
     ])
 
@@ -80,6 +81,15 @@ def me(session: LoginSession = Depends(require_session), db: Session = Depends(g
 @router.get('/households/{household_id}/members', response_model=list[MemberResult])
 def members(context: MembershipContext = Depends(require_membership), db: Session = Depends(get_db, scope='function')):
     return active_members(db, context.household.id)
+
+
+@router.get('/households/{household_id}/members/{membership_id}/picture', response_class=Response, responses={200: {'content': {'image/jpeg': {'schema': {'type': 'string', 'format': 'binary'}}}}})
+def get_member_picture(membership_id: UUID, context: MembershipContext = Depends(require_membership), db: Session = Depends(get_db, scope='function')):
+    picture = db.scalar(select(UserAvatar.picture).join(Membership, Membership.user_id == UserAvatar.user_id).where(
+        Membership.id == membership_id, Membership.household_id == context.household.id, Membership.left_at.is_(None)))
+    if picture is None:
+        fail(404, 'NOT_FOUND', 'There is no picture.')
+    return Response(picture, media_type='image/jpeg')
 
 
 @router.patch('/me', response_model=LanguageResult)
@@ -96,7 +106,7 @@ def set_language(body: LanguageInput, request: Request, session: LoginSession = 
 @router.put('/me/avatar', response_model=AvatarResult)
 def set_avatar_color(body: AvatarInput, request: Request, session: LoginSession = Depends(require_session),
                      db: Session = Depends(get_db, scope='function')):
-    return avatar_result(service.change_avatar(db, session.user_id, request.app.state.clock(), color=body.color))
+    return avatar_result(service.choose_color(db, session.user_id, body.color, request.app.state.clock()))
 
 
 @router.get('/me/avatar/picture', response_class=Response, responses={200: {'content': {'image/jpeg': {'schema': {'type': 'string', 'format': 'binary'}}}}})

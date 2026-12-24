@@ -8,7 +8,7 @@ from app.core.database import get_db
 from app.core.errors import ErrorResponse
 
 from . import service, sync
-from .schemas import CheckItemBody, ManualItemBody, ManualItemPatch, ProductLocationBody, ProductLocationView, RecalculateBody, ShoppingItemView, ShoppingView, StoreCreate, StorePatch, StoreView
+from .schemas import CheckItemBody, ManualItemCreate, ManualItemPatch, ProductLocationBody, ProductLocationView, RecalculateBody, ShoppingItemView, ShoppingView, StoreCreate, StorePatch, StoreView
 
 router = APIRouter(prefix='/api/v1/households/{household_id}', responses={code: {'model': ErrorResponse} for code in (401, 403, 404, 409, 422, 503)})
 
@@ -44,8 +44,8 @@ def recalculate(plan_id: UUID, body: RecalculateBody, request: Request, context:
 
 
 @router.post('/shopping-items/manual', response_model=ShoppingItemView, status_code=201)
-def create_manual(body: ManualItemBody, request: Request, context: MembershipContext = Depends(require_membership), db: Session = Depends(get_db, scope='function')):
-    return service.create_manual(db, context.household.id, body, request.app.state.clock())
+def create_manual(body: ManualItemCreate, request: Request, context: MembershipContext = Depends(require_membership), db: Session = Depends(get_db, scope='function')):
+    return sync.create_manual(db, context.household.id, context.membership.user_id, body, request.app.state.clock())
 
 
 @router.patch('/shopping-items/{item_id}/manual', response_model=ShoppingItemView)

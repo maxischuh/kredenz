@@ -26,7 +26,7 @@ Start with nullable current_version_id. Create version and set pointer in one tr
 | --- | --- |
 | rounds | week_start on local Monday, state draft/open/closed. Unique per household and week |
 | round_members | round_id, membership_id, active. Unique pair |
-| round_recipes | round_id, recipe_id, version_id, dish_type, position. Pin version on inclusion |
+| round_recipes | round_id, recipe_id, version_id, dish_type, position, wished. Pin version on inclusion |
 | votes | round_id, membership_id, recipe_id, choice. Unique triple. FKs to round_members and round_recipes |
 | plans | week_start, variant, state draft/confirmed/superseded, input_revision. At most one confirmed plan per household week |
 | meals | plan_id, local_date, slot, recipe_version_id, locked, production_id. Multiple meals per day |
@@ -47,7 +47,7 @@ Plan changes create revisions. Preserve confirmed participation snapshots. Depar
 | lots | ingredient_id or component_version_id, quantity, unit, status, prepared_at, opened_at, use_by, frozen_at, thawed_at |
 | allocations | lot_id, production_id, quantity > 0. Active reservations cannot exceed stock |
 | stores, sections, product_locations | store_id, label, sort_order, ingredient_id, section_id. Location overrides per store |
-| shopping_items | list_id, ingredient_id, state, unit, required_qty, purchase_qty, checked, manual, revision |
+| shopping_items | list_id, ingredient_id, state, unit, required_qty, purchase_qty, checked, purchased_by, manual, revision |
 | operations | actor_id, client_operation_id, request_digest, result. Unique per actor and operation |
 | resources, steps, dependencies | Capacity, duration, resource units, predecessors, active cooks, yield |
 
@@ -131,3 +131,9 @@ Migration 0025 adds recipe_facts, one row per recipe with dish_types, treat, ori
 Migration 0026 adds installation, a table with exactly one row (id 1) for settings that apply to everyone: default_language, de or en. It starts as `en`, or as `de` when the database already has users, so an update changes nothing for them. The default of users.ui_language becomes `en`; stored preferences are not rewritten.
 
 Migration 0027 adds round_recipes.dish_type and position, the type a recipe was dealt for and its place in the deck. Existing rounds receive the type their recipe has now and keep their order. It adds week_needs.sides (0), households.demo with at most one marked row, and users.demo (`person` or `partner`, one each).
+
+Migration 0028 adds recipe_facts.own_cuisine, the cuisine a person chose (`none` for no particular one), which wins over the agent's label in cuisine; and round_recipes.wished, true once somebody asked for the dish by name. Existing rows keep null and false.
+
+Migration 0029 lets operations record `shopping_manual`, an item added by hand under a client operation ID. Downgrading removes these retry records and keeps the items.
+
+Migration 0030 adds shopping_items.purchased_by, the user who ticked an item, filled from the latest recorded tick where there is one. It also gives housemates different avatar colors; the one who joined first keeps theirs. Downgrading drops the column and leaves the colors.

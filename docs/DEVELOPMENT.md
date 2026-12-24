@@ -158,7 +158,7 @@ npm run api:types
 
 ## Offline behaviour and optional solver
 
-The production service worker caches only the public shell and bundled de/en resources. After an online session has saved a shopping list, it can reopen offline; private snapshots and queued checked changes remain scoped to that user and household in IndexedDB. Setup/recalculation needs a connection. Pending changes are shown before logout; explicitly discarding them clears local private stores, including offline. An offline logout prevents account restoration and revokes the remaining server session on reconnect. On shared devices, sign out before another person uses the browser. Review conflicts rather than replacing newer changes automatically.
+The production service worker caches only the public shell and bundled de/en resources. If the server has not answered after one second, it opens the saved shell. Private copies and waiting entries are scoped to user and household in IndexedDB and stay on the device when another person is chosen. `api/client.ts` decides which reads are copied, `offline/connection.ts` whether the server can be reached, `offline/actions.ts` in which order entries are sent, and `offline/projection.ts` how they already count on screen. [Shopping](SHOPPING.md#everything-else-offline) describes the behaviour.
 
 If a macOS Vite development process blocks in native FSEvents, start it with KREDENZ_VITE_POLLING=1. Browser test servers already use this polling fallback; production builds have no development file watcher. Browser tests also start a built preview on port 4175 to verify cold offline reload and public-only caching in both languages.
 

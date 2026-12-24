@@ -1,6 +1,6 @@
 from datetime import date
 from uuid import UUID
-from sqlalchemy import CheckConstraint, Date, ForeignKeyConstraint, Integer, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, Date, ForeignKeyConstraint, Integer, String, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.models import Base, RecordMixin
 
@@ -41,6 +41,8 @@ class RoundRecipe(RecordMixin, Base):
     # What the dish is voted on for, and where it lies in the deck.
     dish_type: Mapped[str] = mapped_column(String(10))
     position: Mapped[int] = mapped_column(Integer)
+    # Somebody asked for this dish instead of waiting for its card.
+    wished: Mapped[bool] = mapped_column(default=False, server_default=false())
     __table_args__ = (
         ForeignKeyConstraint(['household_id','round_id'], ['rounds.household_id','rounds.id']),
         ForeignKeyConstraint(['household_id','recipe_id','version_id'], ['recipe_versions.household_id','recipe_versions.recipe_id','recipe_versions.id']),

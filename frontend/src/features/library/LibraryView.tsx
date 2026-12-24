@@ -8,6 +8,8 @@ import {importMela} from '../../api/import';
 import {errorText,useI18n} from '../../i18n';
 import {useDecimalInput} from '../../i18n/useDecimalInput';
 import {formatNumber,formatPercent} from '../../i18n/format';
+import {getReach,useConnection} from '../../offline/connection';
+import {NeedsConnection} from '../../offline/OfflineStatus';
 import {useSession} from '../account/SessionContext';
 import {KeyFacts} from './KeyFacts';
 import {RecipeContent} from './RecipeContent';
@@ -17,66 +19,56 @@ import {NutritionSummary} from './NutritionSummary';
 import {TypeEditor} from './TypeEditor';
 import {TypeReview} from './TypeReview';
 import {WebImport} from './WebImport';
-import {dishTypes,type DishType} from './types';
+import {RecipeFilters} from './RecipeFilters';
+import {filtering,noFilters,useRecipes,type Card} from './useRecipes';
+import {RecipeWish} from '../discover/Wish';
 
-type Card=components['schemas']['RecipeCard'];
 type Detail=components['schemas']['RecipeDetail'];
-type Listing=components['schemas']['RecipeList'];
 type Report=components['schemas']['ImportReport'];
 
-function Tags({item}:{item:Pick<Card,'tags'|'manual_tags'>&Partial<Pick<Card,'dish_types'>>}){
+function Tags({item}:{item:Pick<Card,'tags'|'manual_tags'>&Partial<Pick<Card,'dish_types'|'cuisine'>>}){
   const {t}=useI18n();
   const types=item.dish_types??[],manual=item.manual_tags??[];
-  if(!types.length&&!item.tags.length&&!manual.length)return null;
-  return <div className="tags">{types.map(value=><span key={'type:'+value} className="dish-type">{t(`dish.${value}`)}</span>)}{item.tags.map(tag=><span key={tag}>{tag}</span>)}{manual.map(tag=><span key={tag}>{t(`nutrition.manual.${tag}`)}</span>)}</div>;
+  const cuisine=item.cuisine?t(`cuisine.${item.cuisine}`):'';
+  // The source may name the same cuisine again.
+  const tags=item.tags.filter(tag=>tag.toLowerCase()!==cuisine.toLowerCase());
+  if(!types.length&&!cuisine&&!tags.length&&!manual.length)return null;
+  return <div className="tags">{types.map(value=><span key={'type:'+value} className="dish-type">{t(`dish.${value}`)}</span>)}{cuisine&&<span>{cuisine}</span>}{tags.map(tag=><span key={tag}>{tag}</span>)}{manual.map(tag=><span key={tag}>{t(`nutrition.manual.${tag}`)}</span>)}</div>;
 }
 
 export function LibraryView({dataRevision=0}:{dataRevision?:number}) {
   const {me,selected,clear,refresh}=useSession();const {t,language}=useI18n();
-  const [items,setItems]=useState<Card[]>([]);const [cursor,setCursor]=useState<string|null>(null);
-  const [total,setTotal]=useState(0);
-  const [loading,setLoading]=useState(true);const [error,setError]=useState<unknown>(null);
   const [version,setVersion]=useState(0);const route=useNavigation();
   // An open recipe stays open, with its unsaved input, while another destination such as settings is shown.
   const lastRecipe=useRef<string|null>(null);
   if(route.destination==='library')lastRecipe.current=route.household===selected ? route.recipe : null;
   const recipeId=lastRecipe.current;
   const listScroll=useRef(0);
-  const [type,setType]=useState<DishType|''>('');const [sorting,setSorting]=useState(false);const [stale,setStale]=useState(false);
+  const [filters,setFilters]=useState(noFilters);const [sorting,setSorting]=useState(false);const [stale,setStale]=useState(false);
   const [detail,setDetail]=useState<Detail|null>(null);const [detailError,setDetailError]=useState<unknown>(null);
   const servings=useDecimalInput();
   const [saving,setSaving]=useState(false);const [file,setFile]=useState<File|null>(null);
   const [progress,setProgress]=useState<number|null>(null);const [report,setReport]=useState<Report|null>(null);
   const [importError,setImportError]=useState<unknown>(null);const fileInput=useRef<HTMLInputElement>(null);
   const alive=useRef(true);const uploadController=useRef<AbortController|null>(null);
-  const prefix=`/households/${selected}`;
+  const prefix=`/households/${selected}`;const filtered=filtering(filters);
+  const {epoch}=useConnection();const opened=useRef({key:'',current:false});
+  const {items,setItems,total,more,loading,loaded,error}=useRecipes(prefix,filters,version+':'+dataRevision);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;uploadController.current?.abort();};},[]);
   function authenticationFailure(reason:unknown) {
     if(reason instanceof ApiError && reason.status===401)clear();
     if(reason instanceof ApiError && reason.status===404)void refresh().catch(()=>{});
   }
   useEffect(()=>{
-    const controller=new AbortController();setLoading(true);setError(null);
-    apiRequest<Listing>(prefix+'/recipes'+(type?'?dish_type='+type:''),{signal:controller.signal}).then(result=>{
-      if(!controller.signal.aborted){setItems(result.items);setCursor(result.next_cursor);setTotal(result.total);}
-    },reason=>{if(!controller.signal.aborted){setError(reason);authenticationFailure(reason);}}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
-    return ()=>controller.abort();
-  },[selected,version,dataRevision,type]);
-  useEffect(()=>{
-    setDetail(null);setDetailError(null);if(!recipeId)return;
+    const key=[recipeId,version,selected].join(':');if(opened.current.key===key&&opened.current.current)return;
+    if(opened.current.key!==key)setDetail(null);opened.current={key,current:false};setDetailError(null);if(!recipeId)return;
     const controller=new AbortController();
     apiRequest<Detail>(prefix+'/recipes/'+recipeId,{signal:controller.signal}).then(result=>{
       if(controller.signal.aborted)return;
-      setDetail(result);servings.reset(result.servings);
+      opened.current.current=getReach()!=='offline';setDetail(result);servings.reset(result.servings);
     },reason=>{if(!controller.signal.aborted){setDetailError(reason);authenticationFailure(reason);}});
     return ()=>controller.abort();
-  },[recipeId,version,selected]);
-  async function more() {
-    if(!cursor || loading)return;setLoading(true);setError(null);
-    try {const result=await apiRequest<Listing>(prefix+'/recipes?cursor='+encodeURIComponent(cursor)+(type?'&dish_type='+type:''));if(alive.current){setItems(previous=>[...previous,...result.items]);setCursor(result.next_cursor);setTotal(result.total);}}
-    catch(reason){if(alive.current){setError(reason);authenticationFailure(reason);}}
-    finally {if(alive.current)setLoading(false);}
-  }
+  },[recipeId,version,selected,epoch]);
   async function upload(event:FormEvent) {
     event.preventDefault();if(!file || !me)return;
     const controller=new AbortController();uploadController.current=controller;
@@ -105,6 +97,7 @@ export function LibraryView({dataRevision=0}:{dataRevision?:number}) {
       <h2>{detail.title}</h2>
       {detail.description&&<p className="recipe-intro">{detail.description}</p>}
       <KeyFacts minutes={detail.total_min} nutrition={detail.nutrition}/>
+      <RecipeWish key={'wish:'+detail.id} household={selected} recipe={detail}/>
       {(detail.active_min!=null||detail.servings===null)&&<p className="recipe-facts">
         {detail.active_min!=null&&<span>{t('library.activeTime',{time:t('time.minutes',{count:detail.active_min})})}</span>}
         {detail.servings===null&&<span>{t('library.unknownServings')}</span>}</p>}
@@ -115,17 +108,17 @@ export function LibraryView({dataRevision=0}:{dataRevision?:number}) {
       <RecipeContent key={detail.id+':'+detail.recipe_version_id+':'+detail.servings} ingredients={detail.ingredients} instructions={detail.instructions} servings={detail.servings===null?null:Number(detail.servings)} cooking/>
       {detail.notes && <><h3>{t('library.notes')}</h3><p className="source-text recipe-notes">{detail.notes}</p></>}
       <TypeEditor key={detail.id+':'+detail.facts_revision} root={prefix} csrf={me!.csrf_token} recipe={detail} onSaved={facts=>{
-        const changed={dish_types:facts.dish_types,treat:facts.treat,type_origin:facts.type_origin};
+        const changed={dish_types:facts.dish_types,treat:facts.treat,type_origin:facts.type_origin,cuisine:facts.cuisine,cuisine_origin:facts.cuisine_origin};
         setDetail(previous=>previous?{...previous,...changed,facts_revision:facts.revision}:previous);
         setItems(previous=>previous.map(item=>item.id===facts.recipe_id?{...item,...changed}:item));
       }}/>
       <h3>{t('recipe.nutrition')}</h3>
       <NutritionSummary value={detail.nutrition} details/>
-      <RecipeNutritionEditor household={selected} recipeId={detail.id} csrf={me!.csrf_token} onChanged={value=>{
+      <NeedsConnection><RecipeNutritionEditor household={selected} recipeId={detail.id} csrf={me!.csrf_token} onChanged={value=>{
         if(value.recipe_version_id!==detail.recipe_version_id){setVersion(previous=>previous+1);return;}
         setDetail(previous=>previous?{...previous,nutrition:value.effective,revision:value.revision,manual_tags:value.manual_tags as Detail['manual_tags']}:previous);
         setItems(previous=>previous.map(item=>item.id===value.recipe_id?{...item,nutrition:value.effective,revision:value.revision,manual_tags:value.manual_tags as Card['manual_tags']}:item));
-      }}/>
+      }}/></NeedsConnection>
       <details className="yield" open={detail.needs_review}>
         <summary>{t('library.editYield')}</summary>
       <form className="servings-form" onSubmit={save}>
@@ -144,7 +137,7 @@ export function LibraryView({dataRevision=0}:{dataRevision?:number}) {
     </>}
   </section>;
   return <section className="library-view" aria-labelledby="library-title">
-    <div className="section-heading"><h2 id="library-title">{t('nav.library')}</h2><span className="recipe-count">{t('library.recipeCount',{count:total})}</span></div>
+    <div className="section-heading"><h2 id="library-title">{t('nav.library')}</h2><span className="recipe-count" role="status">{t('library.recipeCount',{count:total})}</span></div>
     <details className="import-panel"><summary><Icon name="upload" size={18}/>{t('import.title')}</summary>
       <WebImport key={selected} root={prefix} csrf={me!.csrf_token} onImported={()=>setVersion(value=>value+1)} onOpen={recipe=>{listScroll.current=pageTop();navigate('library',selected,recipe);}} onFailure={authenticationFailure}/>
       <h3>{t('import.fileTitle')}</h3>
@@ -161,24 +154,25 @@ export function LibraryView({dataRevision=0}:{dataRevision?:number}) {
         {(['created','updated','unchanged','failed','warnings'] as const).map(key=><div key={key}><dt>{t(`import.${key}`)}</dt><dd data-testid={`import-${key}`}>{formatNumber(report[key],language,0)}</dd></div>)}
       </dl>{report.errors.map((message,index)=><p key={index} className={message.severity==='error'?'notice':''}>{t('import.entryMessage',{index:message.entry_index,message:errorText(message)})}</p>)}</div>}
     </details>
-    {(items.length>0||type)&&<div className="library-tools">
-      {!sorting&&<label><span className="sr">{t('dish.filter')}</span><select value={type} onChange={event=>setType(event.target.value as DishType|'')}><option value="">{t('dish.all')}</option>{dishTypes.map(value=><option key={value} value={value}>{t(`dish.${value}`)}</option>)}</select></label>}
+    {(items.length>0||filtered)&&!sorting&&<RecipeFilters value={filters} onChange={setFilters}/>}
+    {(items.length>0||filtered)&&<div className="library-tools">
+      {filtered&&!sorting&&<button className="text-button" aria-label={t('search.reset')} onClick={()=>setFilters(noFilters)}>{t('search.clear')}</button>}
       <button className="secondary" aria-expanded={sorting} onClick={()=>{setSorting(!sorting);if(sorting&&stale){setStale(false);setVersion(value=>value+1);}}}>{t(sorting?'dish.done':'dish.sort')}</button>
     </div>}
     {sorting&&<TypeReview root={prefix} csrf={me!.csrf_token} onChanged={()=>setStale(true)}/>}
     {error!==null && <p role="alert">{errorText(error)} <button onClick={()=>setVersion(value=>value+1)}>{t('actions.retry')}</button></p>}
-    {loading && <p role="status">{t('library.loading')}</p>}
-    {!loading && !error && !items.length && type && <p className="muted">{t('dish.none')}</p>}
-    {!loading && !error && !items.length && !type && <div className="empty-library"><Icon name="books" size={48}/><h3>{t('library.emptyTitle')}</h3><p>{t('library.emptyDescription')}</p></div>}
-    <div className="recipe-grid" hidden={sorting}>{items.map((item,index)=><article key={item.id} className="recipe-card">
-      {index===0&&<Tags item={item}/>}
+    {loading && !loaded && <p role="status">{t('library.loading')}</p>}
+    {loaded && !error && !items.length && filtered && <p className="muted">{t(filters.cuisine?'search.noneCuisine':'search.none')}</p>}
+    {!loading && !error && !items.length && !filtered && <div className="empty-library"><Icon name="books" size={48}/><h3>{t('library.emptyTitle')}</h3><p>{t('library.emptyDescription')}</p></div>}
+    <div className="recipe-grid" hidden={sorting}>{items.map((item,index)=>{const lead=index===0&&!filtered;return <article key={item.id} className={'recipe-card'+(lead?' lead':'')}>
+      {lead&&<Tags item={item}/>}
       <h3 className="recipe-title"><button className="card-open" onClick={()=>{listScroll.current=pageTop();navigate('library',selected,item.id);}} title={t('library.open',{title:item.title})}>{item.title}</button></h3>
       <RecipePhoto url={item.thumbnail_url} title={item.title} decorative/>
-      <div className="card-information"><KeyFacts minutes={item.total_min} nutrition={item.nutrition} compact={index>0}/>
-        {index>0&&<Tags item={item}/>}
+      <div className="card-information"><KeyFacts minutes={item.total_min} nutrition={item.nutrition} compact={!lead}/>
+        {!lead&&<Tags item={item}/>}
         {item.nutrition.status!=='complete'&&<p className={item.nutrition.status==='needs_review'?'review':'muted'}>{t(item.nutrition.status==='needs_review'?'nutrition.review':item.nutrition.status==='partial'?'nutrition.partialDay':'nutrition.unknown')}</p>}
       </div>
-    </article>)}</div>
-    {cursor && !sorting && <button className="load-more" disabled={loading} onClick={()=>void more()}>{t('library.more')}</button>}
+    </article>;})}</div>
+    {more && !sorting && <button className="load-more" disabled={loading} onClick={()=>void more()}>{t('library.more')}</button>}
   </section>;
 }

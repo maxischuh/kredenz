@@ -32,7 +32,7 @@ def blocks(dishes: int, wanted: int) -> list[int]:
 
 
 def fill(db, context, record, now) -> FilledPlan:
-    from app.modules.rounds.service import results
+    from app.modules.rounds.service import results, table
     household_id = context.household.id
     outcome = results(db, record)
     if not outcome.progress.complete:
@@ -43,12 +43,14 @@ def fill(db, context, record, now) -> FilledPlan:
         RoundRecipe.household_id == household_id, RoundRecipe.round_id == record.id, Recipe.id.in_(score), Recipe.archived_at.is_(None)).order_by(Recipe.id)).all()
     known = facts.for_recipes(db, household_id, pairs)
     # A dish fills the place it was voted on for, so the week matches the counts shown in the vote.
+    votes = table(db, record)
     voted_for = dict(db.execute(select(RoundRecipe.recipe_id, RoundRecipe.dish_type).where(RoundRecipe.household_id == household_id, RoundRecipe.round_id == record.id)).all())
     base = {recipe.id: plans.effective_base(db, version) for recipe, version in pairs}
     pairs = [pair for pair in pairs if base[pair[0].id] is not None]
     # Equal scores are settled by a stable draw, never by title or import order.
     Random(str(record.id)).shuffle(pairs)
-    pairs.sort(key=lambda pair: -score[pair[0].id])
+    # An agreed wish comes before better liked cards nobody asked for.
+    pairs.sort(key=lambda pair: (pair[0].id not in votes.wished, -score[pair[0].id]))
     needs, used, meals, gaps = week_needs.read(db, household_id), set(), [], []
     people = Decimal(len(needs.members))
 
@@ -63,17 +65,27 @@ def fill(db, context, record, now) -> FilledPlan:
             meals.append(MealInput(local_date=(record.week_start+timedelta(days=day)).isoformat(), slot=slot, production_key=str(pair[0].id),
                                    recipe_version_id=pair[1].id, diners=diners))
 
-    mains = pick('main', needs.mains)
+    mains = pick('main', votes.places('main', needs.mains))
     # Dishes that keep their quality get the extra day; indulgent ones move towards the weekend.
     extra = sorted(range(len(mains)), key=lambda index: known[mains[index][0].id].good_leftover is not True)
-    length = dict(zip(extra, blocks(len(mains), needs.mains)))
+    length = dict(zip(extra, blocks(len(mains), max(needs.mains, len(mains)) if needs.mains else DAYS)))
     dinners = [mains[index] for index in sorted(range(len(mains)), key=lambda index: known[mains[index][0].id].treat) for _ in range(length[index])]
+    cooked = {pair[0].id: day for day, pair in reversed(list(enumerate(dinners)))}
+
+    def leftover(day):
+        """The dish of the evening before, or of two evenings before if yesterday's does not keep."""
+        if not 0 < day <= len(dinners):
+            return None
+        latest, earlier = dinners[day-1], dinners[day-2] if day > 1 else None
+        keeps = earlier and known[latest[0].id].good_leftover is False and known[earlier[0].id].good_leftover is not False
+        return earlier if keeps and cooked[earlier[0].id] == day-2 else latest
+
     for day in range(DAYS):
-        # Lunch is the previous evening's dish. Monday starts with the first dish, because
-        # last Sunday belongs to another week.
-        lunch = max(0, day-1) if needs.dinner else day
-        if lunch < len(dinners):
-            add(day, 'lunch', dinners[lunch], needs.lunch)
+        # Mains are cooked for dinner and lunch only uses leftovers, so Monday's lunch stays open.
+        # A household that never eats dinner cooks for lunch instead.
+        lunch = leftover(day) if needs.dinner else dinners[day] if day < len(dinners) else None
+        if lunch:
+            add(day, 'lunch', lunch, needs.lunch)
         if day < len(dinners):
             add(day, 'dinner', dinners[day], needs.dinner)
     if needs.mains and len(dinners) < DAYS:
@@ -81,6 +93,7 @@ def fill(db, context, record, now) -> FilledPlan:
     for dish_type, slot, days, longest, count in (('breakfast', 'breakfast', BREAKFAST_DAYS, 1, needs.breakfasts),
                                                   ('snack', 'snack', SNACK_DAYS, 3, needs.snacks), ('dessert', 'snack', DESSERT_DAYS, 2, needs.desserts),
                                                   ('side', 'dinner', SIDE_DAYS, 1, needs.sides)):
+        count = votes.places(dish_type, count)
         chosen = pick(dish_type, count)
         for start, pair in zip(days, chosen):
             # A tray of bars or a cake is shared over a few days instead of being scaled to one plate each.

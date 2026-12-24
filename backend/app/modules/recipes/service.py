@@ -2,13 +2,13 @@ import base64
 from decimal import Decimal
 import json
 from uuid import UUID
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 
 from app.core.errors import fail
 from app.core.storage import Storage
 from app.modules.recipes.models import Media, Recipe, RecipeOverride, RecipeVersion
 from app.modules.recipes.nutrition import decimal_string
-from app.modules.recipes import facts
+from app.modules.recipes import facts, search
 from app.modules.nutrition.effective import RecipeSources,recipe_nutrition
 from app.modules.recipes.schemas import FactsView, LineGroup, MediaView, RecipeCard, RecipeDetail, RecipeList
 
@@ -48,16 +48,20 @@ def cards(db, household_id, pairs):
         result.append(RecipeCard(manual_tags=preference.manual_tags if preference else [],id=recipe.id,revision=recipe.revision,title=version.title,servings=decimal_string(servings),
             total_min=version.total_min,thumbnail_url=_media_url(household_id,first[version.id],True) if version.id in first else None,
             tags=version.categories,nutrition=nutrition,active_min=known[recipe.id].active_min,dish_types=known[recipe.id].dish_types,
-            treat=known[recipe.id].treat,type_origin=known[recipe.id].origin,servings_estimated=known[recipe.id].servings_estimated))
+            treat=known[recipe.id].treat,type_origin=known[recipe.id].origin,cuisine=known[recipe.id].cuisine,
+            cuisine_origin=known[recipe.id].cuisine_origin,servings_estimated=known[recipe.id].servings_estimated))
     return result
 
 
-def list_recipes(db, household_id, cursor, limit, dish_type=None):
+def list_recipes(db, household_id, cursor, limit, filters=search.Filters()):
     statement=select(Recipe,RecipeVersion).join(RecipeVersion, and_(RecipeVersion.household_id==Recipe.household_id,RecipeVersion.id==Recipe.current_version_id)).where(Recipe.household_id==household_id,Recipe.archived_at.is_(None))
-    if dish_type:
-        # Suggested types exist only as rules, so the filter resolves them outside the database.
-        pairs,known=facts.current(db,household_id)
-        statement=statement.where(Recipe.id.in_([recipe.id for recipe,_ in pairs if dish_type in known[recipe.id].dish_types]))
+    order,titles,others=[RecipeVersion.title,Recipe.id],[],[]
+    if filters:
+        titles,others=search.find(*facts.current(db,household_id),filters)
+        statement=statement.where(Recipe.id.in_([*titles,*others]))
+        # A word in the title is a better answer than the same word among the ingredients.
+        if titles and others:
+            order.insert(0,case((Recipe.id.in_(titles),0),else_=1))
     total=db.scalar(select(func.count()).select_from(statement.with_only_columns(Recipe.id,maintain_column_froms=True).subquery()))
     if cursor:
         try:
@@ -70,8 +74,12 @@ def list_recipes(db, household_id, cursor, limit, dish_type=None):
                 raise ValueError('Unknown cursor position')
         except (ValueError,TypeError,UnicodeError,RecursionError):
             fail(422,'INVALID_CURSOR','The cursor is invalid.','cursor')
-        statement=statement.where(Recipe.id!=recipe_id,or_(RecipeVersion.title>position.title,and_(RecipeVersion.title==position.title,Recipe.id>recipe_id)))
-    rows=db.execute(statement.order_by(RecipeVersion.title,Recipe.id).limit(limit+1)).all()
+        after=or_(RecipeVersion.title>position.title,and_(RecipeVersion.title==position.title,Recipe.id>recipe_id))
+        if len(order)==3:
+            reached=0 if recipe_id in titles else 1
+            after=or_(order[0]>reached,and_(order[0]==reached,after))
+        statement=statement.where(Recipe.id!=recipe_id,after)
+    rows=db.execute(statement.order_by(*order).limit(limit+1)).all()
     items=cards(db,household_id,[(recipe,version) for recipe,version in rows[:limit]])
     next_cursor=None
     if len(rows)>limit:
@@ -144,7 +152,7 @@ def patch(db, settings, household_id, recipe_id, body, now):
 
 def _facts_view(recipe, version, known, servings):
     return FactsView(recipe_id=recipe.id,title=version.title,revision=known.revision,dish_types=known.dish_types,treat=known.treat,
-        type_origin=known.origin,servings_known=servings is not None)
+        type_origin=known.origin,cuisine=known.cuisine,cuisine_origin=known.cuisine_origin,servings_known=servings is not None)
 
 
 def list_facts(db, household_id):

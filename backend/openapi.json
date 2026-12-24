@@ -582,6 +582,107 @@
         }
       }
     },
+    "/api/v1/households/{household_id}/members/{membership_id}/picture": {
+      "get": {
+        "summary": "Get Member Picture",
+        "operationId": "get_member_picture_api_v1_households__household_id__members__membership_id__picture_get",
+        "parameters": [
+          {
+            "name": "membership_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Membership Id"
+            }
+          },
+          {
+            "name": "household_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Household Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/v1/me/avatar": {
       "put": {
         "summary": "Set Avatar Color",
@@ -1776,6 +1877,61 @@
               ],
               "title": "Dish Type"
             }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "cuisine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "asian",
+                    "indian",
+                    "middle_eastern",
+                    "mediterranean",
+                    "italian",
+                    "european",
+                    "mexican",
+                    "american"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cuisine"
+            }
+          },
+          {
+            "name": "max_min",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Min"
+            }
           }
         ],
         "responses": {
@@ -2606,6 +2762,106 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VotingWeek"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/households/{household_id}/rounds/wishes": {
+      "post": {
+        "summary": "Wish",
+        "operationId": "wish_api_v1_households__household_id__rounds_wishes_post",
+        "parameters": [
+          {
+            "name": "household_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Household Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WishBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundView"
                 }
               }
             }
@@ -3955,6 +4211,111 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlanView"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/households/{household_id}/plans/{plan_id}/recipes": {
+      "get": {
+        "summary": "Pinned Recipes",
+        "description": "Every recipe of the plan in the version that was planned, e.g. to cook without a connection.",
+        "operationId": "pinned_recipes_api_v1_households__household_id__plans__plan_id__recipes_get",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "household_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Household Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecipeDetail"
+                  },
+                  "title": "Response Pinned Recipes Api V1 Households  Household Id  Plans  Plan Id  Recipes Get"
                 }
               }
             }
@@ -8413,7 +8774,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ManualItemBody"
+                "$ref": "#/components/schemas/ManualItemCreate"
               }
             }
           }
@@ -14888,6 +15249,31 @@
           "treat": {
             "type": "boolean",
             "title": "Treat"
+          },
+          "cuisine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "asian",
+                  "indian",
+                  "middle_eastern",
+                  "mediterranean",
+                  "italian",
+                  "european",
+                  "mexican",
+                  "american"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "none"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuisine"
           }
         },
         "additionalProperties": false,
@@ -14943,6 +15329,36 @@
             ],
             "title": "Type Origin"
           },
+          "cuisine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "asian",
+                  "indian",
+                  "middle_eastern",
+                  "mediterranean",
+                  "italian",
+                  "european",
+                  "mexican",
+                  "american"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuisine"
+          },
+          "cuisine_origin": {
+            "type": "string",
+            "enum": [
+              "suggested",
+              "agent",
+              "user"
+            ],
+            "title": "Cuisine Origin"
+          },
           "servings_known": {
             "type": "boolean",
             "title": "Servings Known"
@@ -14956,6 +15372,8 @@
           "dish_types",
           "treat",
           "type_origin",
+          "cuisine",
+          "cuisine_origin",
           "servings_known"
         ],
         "title": "FactsView",
@@ -16757,7 +17175,7 @@
         ],
         "title": "LotView"
       },
-      "ManualItemBody": {
+      "ManualItemCreate": {
         "properties": {
           "label": {
             "type": "string",
@@ -16789,6 +17207,18 @@
             ],
             "title": "Category",
             "default": "miscellaneous"
+          },
+          "client_operation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Operation Id"
           }
         },
         "additionalProperties": false,
@@ -16798,7 +17228,7 @@
           "quantity",
           "unit"
         ],
-        "title": "ManualItemBody"
+        "title": "ManualItemCreate"
       },
       "ManualItemPatch": {
         "properties": {
@@ -16970,6 +17400,23 @@
           "avatar": {
             "$ref": "#/components/schemas/AvatarResult"
           },
+          "taken_colors": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "green",
+                "teal",
+                "blue",
+                "purple",
+                "pink",
+                "red",
+                "orange",
+                "gray"
+              ]
+            },
+            "type": "array",
+            "title": "Taken Colors"
+          },
           "ui_language": {
             "type": "string",
             "enum": [
@@ -16992,6 +17439,7 @@
           "csrf_token",
           "login",
           "avatar",
+          "taken_colors",
           "ui_language",
           "households"
         ],
@@ -17254,13 +17702,17 @@
             "type": "string",
             "format": "uuid",
             "title": "Membership Id"
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/AvatarResult"
           }
         },
         "type": "object",
         "required": [
           "user_id",
           "login",
-          "membership_id"
+          "membership_id",
+          "avatar"
         ],
         "title": "MemberResult"
       },
@@ -19811,6 +20263,37 @@
             ],
             "title": "Type Origin"
           },
+          "cuisine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "asian",
+                  "indian",
+                  "middle_eastern",
+                  "mediterranean",
+                  "italian",
+                  "european",
+                  "mexican",
+                  "american"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuisine"
+          },
+          "cuisine_origin": {
+            "type": "string",
+            "enum": [
+              "suggested",
+              "agent",
+              "user"
+            ],
+            "title": "Cuisine Origin",
+            "default": "suggested"
+          },
           "servings_estimated": {
             "type": "boolean",
             "title": "Servings Estimated",
@@ -19951,6 +20434,37 @@
               "user"
             ],
             "title": "Type Origin"
+          },
+          "cuisine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "asian",
+                  "indian",
+                  "middle_eastern",
+                  "mediterranean",
+                  "italian",
+                  "european",
+                  "mexican",
+                  "american"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuisine"
+          },
+          "cuisine_origin": {
+            "type": "string",
+            "enum": [
+              "suggested",
+              "agent",
+              "user"
+            ],
+            "title": "Cuisine Origin",
+            "default": "suggested"
           },
           "servings_estimated": {
             "type": "boolean",
@@ -21646,6 +22160,18 @@
           "checked": {
             "type": "boolean",
             "title": "Checked"
+          },
+          "purchased_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased By"
           },
           "manual": {
             "type": "boolean",
@@ -23517,6 +24043,27 @@
           "state"
         ],
         "title": "WeekPlan"
+      },
+      "WishBody": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "recipe_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recipe Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week_start",
+          "recipe_id"
+        ],
+        "title": "WishBody"
       },
       "WorkflowBody": {
         "properties": {

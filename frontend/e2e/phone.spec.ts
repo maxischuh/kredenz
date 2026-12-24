@@ -67,7 +67,7 @@ test('dropdowns and date fields look the same in every view and stay on the page
     await page.screenshot({path:test.info().outputPath(`${name}.png`)});
   };
   await expect(page.locator('#active-household')).toBeVisible();await collect('settings');
-  await page.goto('/#library');await expect(page.locator('.library-tools select')).toBeVisible();await collect('library');
+  await page.goto('/#library');await expect(page.locator('.recipe-filters select').first()).toBeVisible();await collect('library');
   await page.getByRole('button',{name:'Rezepte sortieren',exact:true}).click();await expect(page.locator('.type-rows select').first()).toBeVisible();await collect('sorting');
   await page.goto('/#week');await page.getByRole('button',{name:'Neue Woche planen',exact:true}).click();await collect('week');
   // iOS ignores the width of date fields that keep their native appearance.

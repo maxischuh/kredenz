@@ -5,6 +5,7 @@ import {errorText,useI18n} from '../../i18n';
 import {formatDate} from '../../i18n/format';
 import {PortionField} from './PortionField';
 import {randomUUID} from '../../uuid';
+import {leftoverFor} from './arrange';
 
 type Member=components['schemas']['MemberResult'];
 type Meal=components['schemas']['MealView'];
@@ -18,8 +19,8 @@ const slots=['breakfast','lunch','dinner','snack'] as const;
 export function slotOrder(value:string){const index=slots.findIndex(item=>item===value);return index<0?slots.length:index;}
 export function slotKey(value:string){const slot=slots.find(item=>item===value);return slot?`week.slot.${slot}` as const:null;}
 
-export function MealEditor({household,week,initialDay,members,recipes,batches,initial,selfId,busy,onSave,onCancel,onMore,hasMore}:{
-  household:string;week:string;initialDay:string;members:Member[];recipes:Card[];batches:Batch[];initial:Meal|null;selfId:string|null;busy:boolean;
+export function MealEditor({household,week,initialDay,members,recipes,batches,meals,initial,selfId,busy,onSave,onCancel,onMore,hasMore}:{
+  household:string;week:string;initialDay:string;members:Member[];recipes:Card[];batches:Batch[];meals:Meal[];initial:Meal|null;selfId:string|null;busy:boolean;
   onSave:(body:Body)=>Promise<void>;onCancel:()=>void;onMore:()=>void;hasMore:boolean;
 }){
   const {t,language}=useI18n();const id=useId();
@@ -31,6 +32,13 @@ export function MealEditor({household,week,initialDay,members,recipes,batches,in
   const [error,setError]=useState<unknown>(null);
   const [diners,setDiners]=useState<DinerDraft[]>(()=>initial?initial.diners.map((diner,index)=>({key:String(index),membership_id:diner.membership_id??null,guest_key:diner.guest_key??null,portions:diner.portions??'1'})):
     selfId?[{key:'self',membership_id:selfId,guest_key:null,portions:'1'}]:[]);
+  // Lunch starts with what an earlier dinner leaves, until someone picks something else.
+  const chosen=useRef(!!initial);
+  useEffect(()=>{
+    if(chosen.current)return;
+    const source=slot==='lunch'?leftoverFor(day,meals):undefined;const known=source&&batches.find(value=>value.id===source.production_id);
+    setMode(known?'existing':'recipe');setBatch(known?.id??'');
+  },[slot,day]);
   const productionKey=useRef('meal-'+randomUUID());
   useEffect(()=>{
     if(mode!=='recipe'||!recipe){setSourceLoading(false);return;}
@@ -60,9 +68,9 @@ export function MealEditor({household,week,initialDay,members,recipes,batches,in
       <label htmlFor={id+'-day'}>{t('week.date')}</label><select id={id+'-day'} value={day} onChange={event=>setDay(event.target.value)}>{days.map(date=><option key={date} value={date}>{formatDate(date,language)}</option>)}</select>
       <label htmlFor={id+'-slot'}>{t('week.slot')}</label><select id={id+'-slot'} value={slotKey(slot)?slot:'custom'} onChange={event=>setSlot(event.target.value==='custom'?'':event.target.value)}>{slots.map(value=><option key={value} value={value}>{t(`week.slot.${value}`)}</option>)}<option value="custom">{t('week.customSlot')}</option></select>
       {!slotKey(slot)&&<label>{t('week.customSlotLabel')}<input value={slot} onChange={event=>setSlot(event.target.value)} required maxLength={80}/></label>}
-      <label htmlFor={id+'-source'}>{t('week.source')}</label><select id={id+'-source'} value={mode} onChange={event=>setMode(event.target.value as typeof mode)}>
+      <label htmlFor={id+'-source'}>{t('week.source')}</label><select id={id+'-source'} value={mode} onChange={event=>{chosen.current=true;setMode(event.target.value as typeof mode);}}>
         <option value="recipe">{t('week.sourceRecipe')}</option><option value="existing">{t('week.sourceExisting')}</option><option value="manual">{t('week.sourceManual')}</option></select>
-      {mode==='recipe'&&<><label htmlFor={id+'-recipe'}>{t('week.chooseRecipe')}</label><select id={id+'-recipe'} value={recipe} required onChange={event=>setRecipe(event.target.value)}><option value="">{t('week.chooseRecipe')}</option>{recipes.map(value=><option key={value.id} value={value.id}>{value.title}</option>)}</select>{hasMore&&<button type="button" className="secondary" disabled={busy} onClick={onMore}>{t('week.moreRecipes')}</button>}</>}
+      {mode==='recipe'&&<><label htmlFor={id+'-recipe'}>{t('week.chooseRecipe')}</label><select id={id+'-recipe'} value={recipe} required onChange={event=>{chosen.current=true;setRecipe(event.target.value);}}><option value="">{t('week.chooseRecipe')}</option>{recipes.map(value=><option key={value.id} value={value.id}>{value.title}</option>)}</select>{hasMore&&<button type="button" className="secondary" disabled={busy} onClick={onMore}>{t('week.moreRecipes')}</button>}</>}
       {mode==='existing'&&<><label htmlFor={id+'-batch'}>{t('week.chooseBatch')}</label><select id={id+'-batch'} value={batch} required onChange={event=>setBatch(event.target.value)}><option value="">{t('week.chooseBatch')}</option>{batches.map(value=><option key={value.id} value={value.id}>{value.remaining_portions!=null?t('week.batchOptionLeft',{date:formatDate(value.first_consumption,language),title:value.title,servings:t('servings',{count:Number(value.yield_portions)}),left:t('servings',{count:Number(value.remaining_portions)})}):t('week.batchOption',{date:formatDate(value.first_consumption,language),title:value.title,servings:t('servings',{count:Number(value.yield_portions)})})}</option>)}</select></>}
       {mode==='manual'&&<label>{t('week.manualTitle')}<input value={manual} onChange={event=>setManual(event.target.value)} required maxLength={300}/></label>}
       <fieldset><legend>{t('week.diners')}</legend>{members.map(member=><label key={member.membership_id}><input type="checkbox" checked={diners.some(diner=>diner.membership_id===member.membership_id)} onChange={event=>setDiners(previous=>event.target.checked?[...previous,{key:randomUUID(),membership_id:member.membership_id,guest_key:null,portions:'1'}]:previous.filter(diner=>diner.membership_id!==member.membership_id))}/>{t('week.includeMember',{login:member.login})}</label>)}</fieldset>

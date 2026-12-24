@@ -11,7 +11,7 @@ export function AvatarSettings(){
   // Shows the tapped color at once; the saved one returns if saving fails.
   const [chosen,setChosen]=useState<AvatarColor|null>(null);
   const input=useRef<HTMLInputElement>(null);
-  const {login,avatar}=me!;const color=chosen??avatar?.color??'orange';const pictureId=avatar?.picture_id;
+  const {login,avatar}=me!;const color=chosen??avatar?.color??'orange';const pictureId=avatar?.picture_id;const taken=me!.taken_colors??[];
   async function save(options:()=>Promise<RequestInit>|RequestInit,path=''){
     if(busy)return;
     setBusy(true);setError(null);
@@ -33,9 +33,10 @@ export function AvatarSettings(){
       </div>
       <input ref={input} type="file" hidden aria-label={t('avatar.upload')} accept="image/jpeg,image/png,image/webp,image/gif" onChange={upload}/>
     </div>
-    {pictureId?<p className="muted">{t('avatar.pictureHint')}</p>:<fieldset className="avatar-colors"><legend>{t('avatar.color',{color:t(`avatar.${color}`)})}</legend>
-      {avatarColors.map(option=><label key={option} title={t(`avatar.${option}`)}><input type="radio" name="avatar-color" aria-label={t(`avatar.${option}`)} checked={option===color} onChange={()=>choose(option)}/><Avatar login={login} color={option}/></label>)}
-    </fieldset>}
+    <fieldset className="avatar-colors"><legend>{t('avatar.color',{color:t(`avatar.${color}`)})}</legend>
+      {avatarColors.map(option=><label key={option} title={t(`avatar.${option}`)}><input type="radio" disabled={taken.includes(option)} name="avatar-color" aria-label={t(`avatar.${option}`)} checked={option===color} onChange={()=>choose(option)}/><Avatar login={login} color={option}/></label>)}
+    </fieldset>
+    <p className="muted">{t(taken.length?'avatar.colorTaken':'avatar.colorHint')}</p>
     <p className="sr" role="status">{busy?t('avatar.saving'):''}</p>
   </section>;
 }

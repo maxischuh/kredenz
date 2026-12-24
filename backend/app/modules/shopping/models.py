@@ -84,11 +84,14 @@ class ShoppingItem(RecordMixin, Base):
     checked: Mapped[bool] = mapped_column(default=False)
     manual: Mapped[bool] = mapped_column(default=False)
     active: Mapped[bool] = mapped_column(default=True)
+    # Who recorded the current purchase; kept when that person leaves the household.
+    purchased_by: Mapped[UUID | None] = mapped_column()
     production_ids: Mapped[list] = mapped_column(JSONB, default=list)
     recipe_ids: Mapped[list] = mapped_column(JSONB, default=list)
     __table_args__ = (
         ForeignKeyConstraint(['household_id', 'list_id'], ['shopping_lists.household_id', 'shopping_lists.id']),
         ForeignKeyConstraint(['household_id', 'ingredient_id'], ['ingredients.household_id', 'ingredients.id']),
+        ForeignKeyConstraint(['purchased_by'], ['users.id'], name='fk_shopping_item_buyer'),
         UniqueConstraint('household_id', 'id', name='uq_shopping_item_household_id'),
         UniqueConstraint('household_id', 'list_id', 'identity_key', name='uq_shopping_item_identity'),
         CheckConstraint('required_qty >= 0 AND purchase_qty >= 0 AND purchased_qty >= 0 AND stock_qty >= 0', name='shopping_nonnegative_quantities'),
@@ -109,7 +112,7 @@ class Operation(RecordMixin, Base):
     __table_args__ = (
         ForeignKeyConstraint(['actor_id'], ['users.id']),
         ForeignKeyConstraint(['household_id'], ['households.id']),
-        CheckConstraint("(kind = 'shopping_check' AND item_id IS NOT NULL) OR (kind IN ('cooking_batch','meal_consumption','meal_outcome','food_update','output_placement') AND item_id IS NULL)", name='operation_kind_target'),
+        CheckConstraint("(kind IN ('shopping_check','shopping_manual') AND item_id IS NOT NULL) OR (kind IN ('cooking_batch','meal_consumption','meal_outcome','food_update','output_placement') AND item_id IS NULL)", name='operation_kind_target'),
         ForeignKeyConstraint(['household_id', 'item_id'], ['shopping_items.household_id', 'shopping_items.id']),
         UniqueConstraint('actor_id', 'client_operation_id', name='uq_operation_actor_client'),
     )

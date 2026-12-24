@@ -10,7 +10,7 @@ The data becomes the same source fields as a [Mela recipe](MELA_IMPORT.md), so p
 
 | Page | Stored as |
 | --- | --- |
-| name, description, recipeCategory | Title, description, categories |
+| name, description, recipeCategory, recipeCuisine | Title, description, categories |
 | recipeYield | Servings only when stated as such. “30 cookies” is flagged |
 | prepTime, cookTime, totalTime | Minutes. Never added up or guessed |
 | recipeIngredient | One line each, original wording |

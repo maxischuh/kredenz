@@ -5,12 +5,13 @@ Not implemented. No order or commitment.
 ## Closer to hand
 
 - Screens for kitchen equipment, cook availability, recipe workflows and cooking release, which today exist only in the API.
-- Finishing actions queued offline beyond shopping ticks.
 - Optional authentication, so Kredenz can be reached from outside the home network.
 - A public demo server based on the built-in demo household.
 
 ## Planning
 
+- Give a whole week a mood, such as more Asian dishes or only quick ones, and deal the cards accordingly.
+- The same search when choosing a dish for a single day in the week.
 - Schedule parallel work with several cooks and show a cooking timeline.
 - Plan thawing of frozen stock automatically.
 - Check regrouped batches while searching for alternative weeks.

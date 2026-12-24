@@ -1,14 +1,17 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import type {components} from '../../api/schema';
 import {ApiError,apiRequest} from '../../api/client';
 import {errorText,useI18n} from '../../i18n';
 import {formatTimestamp} from '../../i18n/format';
+import {localFood,type CookedBody} from '../../offline/actions';
+import {NeedsConnection} from '../../offline/OfflineStatus';
+import {projectLots} from '../../offline/projection';
+import {useActions,useOperationId} from '../../offline/useActions';
 import {useSession} from '../account/SessionContext';
 import {Amount,ErrorBox,Form,useAction,useRead,type Lot} from '../shopping/common';
 import {QuantityField} from '../shopping/QuantityField';
 import {TimestampField} from '../shopping/TimestampField';
 import {currentMinute,isFrozen,latest,mealPortions,resumedDeadline,suggestedPortions} from './cookingDefaults';
-import {randomUUID} from '../../uuid';
 
 type Meal=components['schemas']['MealView'];
 type Batch=components['schemas']['ProductionSummary'];
@@ -26,14 +29,8 @@ function ActualError({error}:{error:unknown}){
  return <div role="alert"><p>{errorText(error)}</p>{!!listed.length&&<ul>{listed.map(reason=><li key={reason}>{t(`cooking.reason.${reason}`)}</li>)}</ul>}</div>;
 }
 
-// An unchanged submission keeps its operation ID, so a retry after a lost
-// response replays the recorded action instead of spending stock twice.
 function useOperation(){
- const last=useRef({content:'',id:''});
- return <T extends object>(body:T)=>{
-  const content=JSON.stringify(body);if(last.current.content!==content)last.current={content,id:randomUUID()};
-  return JSON.stringify({client_operation_id:last.current.id,...body});
- };
+ const id=useOperationId();return <T extends object>(body:T)=>JSON.stringify({client_operation_id:id(body),...body});
 }
 function useActual(onChanged:()=>void,onConflict?:()=>void){
  const action=useAction();
@@ -43,10 +40,10 @@ function useActual(onChanged:()=>void,onConflict?:()=>void){
 }
 function useTimezone(){const {me,selected}=useSession();return me!.households.find(value=>value.id===selected)!.timezone;}
 
-function CookedForm({root,csrf,onChanged,batch,title,onClose}:Access&{batch:Batch;title:string;onClose:()=>void}){
+function CookedForm({root,onChanged,plan,batch,title,onClose}:Omit<Access,'csrf'>&{plan:string;batch:Batch;title:string;onClose:()=>void}){
  const {t,language}=useI18n();const timezone=useTimezone();const [version,setVersion]=useState(0);
- const action=useActual(onChanged,()=>setVersion(value=>value+1));const operation=useOperation();
- const lots=useRead<Lot[]>(root+'/lots',version);const suggestion=useRead<Inputs>(root+'/productions/'+batch.id+'/cooking-inputs');
+ const action=useActual(onChanged,()=>setVersion(value=>value+1));const operation=useOperationId();const {rows:saved,record}=useActions();
+ const stock=useRead<Lot[]>(root+'/lots',version);const lots={...stock,data:stock.data&&projectLots(stock.data,saved)};const suggestion=useRead<Inputs>(root+'/productions/'+batch.id+'/cooking-inputs');
  const [rows,setRows]=useState<Row[]|null>(null);const [made,setMade]=useState<{value:string|null;valid:boolean}|null>(null);
  const [start]=useState(currentMinute);const [finished,setFinished]=useState<string|null>(start);
  const [policy,setPolicy]=useState<Policy>('');const [useBy,setUseBy]=useState<string|null>(null);const [useByValid,setUseByValid]=useState(false);
@@ -64,12 +61,12 @@ function CookedForm({root,csrf,onChanged,batch,title,onClose}:Access&{batch:Batc
   if(!made?.valid||made.value===null||rows.some(row=>!row.valid||!row.quantity||Number(row.quantity)===0||!known.has(row.lotId)))throw new ApiError(422,'INVALID_QUANTITY');
   const open=nothing||setAside;
   if(!finished||(!open&&policy==='exclusive'&&(!useBy||!useByValid)))throw new ApiError(422,'INVALID_LOCAL_TIME');
-  const body={production_id:batch.id,expected_revision:batch.revision,prepared_at:finished,completed_at:finished,actual_quantity:made.value,unit:'count',
-   inputs:rows.map(row=>({lot_id:row.lotId,expected_revision:known.get(row.lotId)!.revision,quantity:row.quantity})),...(rows.length?{}:{inputs_unrecorded:true}),
+  const body:CookedBody={production_id:batch.id,expected_revision:batch.revision,prepared_at:finished,completed_at:finished,actual_quantity:made.value,unit:'count',
+   inputs:rows.map(row=>({lot_id:row.lotId,expected_revision:known.get(row.lotId)!.revision,quantity:row.quantity!})),inputs_unrecorded:!rows.length,
    status:setAside&&!nothing?'quarantined':'available',
-   output:{prepared_at:finished,available_at:finished,...(open?{}:{deadline_policy:policy,use_by:policy==='exclusive'?useBy:null,rule_source:source,storage_confirmed:stored})},
-   storage:open?null:{since:finished,not_required_confirmed:true,reviewed:true,rule_source:source}};
-  return apiRequest(root+'/cooking/batches',{method:'POST',body:operation(body)},csrf);
+   output:{prepared_at:finished,available_at:finished,thawing_confirmed:false,location:'',deadline_policy:'unknown',rule_source:'',storage_confirmed:false,...(open?{}:{deadline_policy:policy as Exclude<Policy,''>,use_by:policy==='exclusive'?useBy:null,rule_source:source,storage_confirmed:stored})},
+   storage:open?null:{since:finished,quantity_mode:'fixed',not_required_confirmed:true,reviewed:true,rule_source:source}};
+  const id=operation(body);return record({kind:'cooked',id,label:title,plan,body,touches:['production:'+batch.id,'food:'+localFood(id),...rows.map(row=>'lot:'+row.lotId)]});
  },onClose);}
  const failure=suggestion.error??lots.error;
  return <Form label={t('cooking.cookedNamed',{title})} onSubmit={save}>
@@ -106,14 +103,15 @@ function CookedForm({root,csrf,onChanged,batch,title,onClose}:Access&{batch:Batc
  </Form>;
 }
 
-function EatenForm({root,csrf,onChanged,meal,foods,outcome,onClose}:Access&{meal:Meal;foods:Food[];outcome:Outcome;onClose:()=>void}){
- const {t,language}=useI18n();const timezone=useTimezone();const action=useActual(onChanged);const operation=useOperation();
+function EatenForm({onChanged,plan,meal,foods,outcome,onClose}:Pick<Access,'onChanged'>&{plan:string;meal:Meal;foods:Food[];outcome:Outcome;onClose:()=>void}){
+ const {t,language}=useI18n();const timezone=useTimezone();const action=useActual(onChanged);const operation=useOperationId();const {record}=useActions();
  const [foodId,setFoodId]=useState(foods[0].id);const food=foods.find(value=>value.id===foodId)??foods[0];
  const planned=mealPortions(meal);const [quantity,setQuantity]=useState<{value:string|null;valid:boolean}>({value:suggestedPortions(planned,food.quantity),valid:true});
  const [start]=useState(currentMinute);const [at,setAt]=useState<string|null>(start);const [close,setClose]=useState(true);
  return <Form label={t('cooking.eatenNamed',{title:meal.title})} onSubmit={()=>action.submit(async()=>{
   if(!quantity.valid||!quantity.value)throw new ApiError(422,'INVALID_QUANTITY');if(!at)throw new ApiError(422,'INVALID_LOCAL_TIME');
-  return apiRequest(root+'/meal-events/'+meal.event_id+'/consumption',{method:'POST',body:operation({food_id:food.id,expected_revision:food.revision,expected_outcome_revision:outcome.revision,quantity:quantity.value,at,close_meal:close})},csrf);
+  const body={food_id:food.id,expected_revision:food.revision,expected_outcome_revision:outcome.revision,quantity:quantity.value,at,close_meal:close};
+  return record({kind:'eaten',id:operation(body),label:meal.title,plan,event:meal.event_id,body,touches:['event:'+meal.event_id,'food:'+food.id]});
  },onClose)}>
   {foods.length>1&&<label>{t('cooking.chooseFood')}<select aria-label={t('cooking.chooseFood')} value={food.id} onChange={event=>setFoodId(event.target.value)}>{foods.map(value=><option key={value.id} value={value.id}>{formatTimestamp(value.history.prepared_at,timezone,language)} · {t('servings',{count:Number(value.quantity)})}</option>)}</select></label>}
   <QuantityField label={t('cooking.portionsEaten')} initial={quantity.value} positive required onChange={(value,valid)=>setQuantity({value,valid})}/>
@@ -125,21 +123,24 @@ function EatenForm({root,csrf,onChanged,meal,foods,outcome,onClose}:Access&{meal
  </Form>;
 }
 
-export function MealLog({root,csrf,onChanged,meal,batch,foods,outcome,expanded}:Access&{expanded:boolean;meal:Meal;batch:Batch|undefined;foods:Food[];outcome:Outcome}){
- const {t}=useI18n();const [open,setOpen]=useState<'cooked'|'eaten'|null>(null);const action=useActual(onChanged);const operation=useOperation();
+export function MealLog({root,onChanged,plan,meal,batch,foods,outcome,expanded}:Omit<Access,'csrf'>&{plan:string;expanded:boolean;meal:Meal;batch:Batch|undefined;foods:Food[];outcome:Outcome}){
+ const {t}=useI18n();const [open,setOpen]=useState<'cooked'|'eaten'|null>(null);const action=useActual(onChanged);const operation=useOperationId();const {rows:saved,record}=useActions();
+ // Joins the line it belongs to, so it can come and go without changing the height.
+ const waiting=saved.some(action=>action.status!=='conflict'&&['event:'+meal.event_id,'production:'+meal.production_id].some(key=>action.touches.includes(key)));
  const now=Date.now();const ready=foods.filter(food=>food.production_id===meal.production_id&&food.status==='available'&&Number(food.quantity)>0&&!isFrozen(food.history)&&(!food.history.use_by||Date.parse(food.history.use_by)>now));
  const frozen=foods.some(food=>food.production_id===meal.production_id&&food.status==='available'&&Number(food.quantity)>0&&isFrozen(food.history));
  const thaw=frozen&&!outcome.closed&&ready.reduce((sum,food)=>sum+Number(food.quantity),0)+Number(outcome.consumed_quantity)<Number(mealPortions(meal));
+ const note=waiting&&<span className="muted"> · {t('offline.pending')}</span>;
  const cooked=batch?.actual_portions??null;const eaten=Number(outcome.consumed_quantity);
- function setClosed(closed:boolean){action.submit(()=>apiRequest(root+'/meal-events/'+meal.event_id+'/outcome',{method:'PUT',body:operation({expected_revision:outcome.revision,closed})},csrf));}
+ function setClosed(closed:boolean){const body={expected_revision:outcome.revision,closed};action.submit(()=>record({kind:'outcome',id:operation(body),label:meal.title,plan,event:meal.event_id,body,touches:['event:'+meal.event_id]}));}
  return <div className="meal-log" role="group" aria-label={t('cooking.logNamed',{title:meal.title})}>
-  <p hidden={!expanded&&cooked===null}>{cooked===null?t('cooking.notCooked'):t('cooking.cooked',{servings:t('servings',{count:Number(cooked)})})}</p>
-  {eaten>0?<p>{t(outcome.closed?'cooking.eaten':'cooking.eatenOpen',{servings:t('servings',{count:eaten})})}</p>:outcome.closed&&<p>{t('cooking.skipped')}</p>}
+  <p hidden={!expanded&&cooked===null}>{cooked===null?t('cooking.notCooked'):t('cooking.cooked',{servings:t('servings',{count:Number(cooked)})})}{!eaten&&!outcome.closed&&note}</p>
+  {eaten>0?<p>{t(outcome.closed?'cooking.eaten':'cooking.eatenOpen',{servings:t('servings',{count:eaten})})}{note}</p>:outcome.closed&&<p>{t('cooking.skipped')}{note}</p>}
   {thaw&&<p className="notice">{t('cooking.thawReminder')}</p>}
   <ActualError error={action.error}/>
   <div hidden={!expanded}>
-  {open==='cooked'&&batch?<CookedForm root={root} csrf={csrf} onChanged={onChanged} batch={batch} title={meal.title} onClose={()=>setOpen(null)}/>:
-   open==='eaten'&&ready.length&&!outcome.closed?<EatenForm root={root} csrf={csrf} onChanged={onChanged} meal={meal} foods={ready} outcome={outcome} onClose={()=>setOpen(null)}/>:
+  {open==='cooked'&&batch?<CookedForm root={root} onChanged={onChanged} plan={plan} batch={batch} title={meal.title} onClose={()=>setOpen(null)}/>:
+   open==='eaten'&&ready.length&&!outcome.closed?<EatenForm onChanged={onChanged} plan={plan} meal={meal} foods={ready} outcome={outcome} onClose={()=>setOpen(null)}/>:
    <div className="meal-controls">
     {batch&&!outcome.closed&&<button className={cooked===null?undefined:'secondary'} onClick={()=>setOpen('cooked')}>{t(cooked===null?'cooking.recordCooked':'cooking.recordAnother')}</button>}
     {!!ready.length&&!outcome.closed&&<button onClick={()=>setOpen('eaten')}>{t('cooking.recordEaten')}</button>}
@@ -215,7 +216,7 @@ export function Leftovers({root,csrf,onChanged,foods,batches}:Access&{foods:Food
     {food.history.location&&<p className="muted">{t('cooking.storedAt',{place:food.history.location})}</p>}
     {frozen?<><p>{t('cooking.frozenSince',{at:formatTimestamp(food.history.frozen_at!,timezone,language)})}</p><p className="muted">{t(food.history.use_by?'cooking.frozenPaused':'cooking.frozenHint')}</p></>:food.history.use_by?<p className={expired?'notice':undefined}>{t(expired?'cooking.expired':'cooking.useByAt',{at:formatTimestamp(food.history.use_by,timezone,language)})}</p>:food.status==='available'&&<p>{t('cooking.noDeadline')}</p>}
     {food.status==='quarantined'&&<p className="notice">{t('cooking.quarantined')}</p>}
-    <details><summary>{t('cooking.change',{title})}</summary><LeftoverForm key={food.revision} root={root} csrf={csrf} onChanged={onChanged} food={food} title={title}/></details>
+    {!food.id.startsWith(localFood(''))&&<details><summary>{t('cooking.change',{title})}</summary><NeedsConnection><LeftoverForm key={food.revision} root={root} csrf={csrf} onChanged={onChanged} food={food} title={title}/></NeedsConnection></details>}
    </article>;})}
  </section>;
 }

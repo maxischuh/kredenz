@@ -12,7 +12,7 @@ from app.modules.rounds.models import Round, RoundRecipe
 from app.modules.plans import filling
 from app.modules.plans.schemas import FilledPlan
 from app.modules.rounds import service
-from app.modules.rounds.schemas import ExpectedRevision, RoundCreate, RoundPatch, RoundResults, RoundSummary, RoundView, VoteBody, VoteView, VotingWeek
+from app.modules.rounds.schemas import ExpectedRevision, RoundCreate, RoundPatch, RoundResults, RoundSummary, RoundView, VoteBody, VoteView, VotingWeek, WishBody
 
 router=APIRouter(prefix='/api/v1/households/{household_id}/rounds',responses={code:{'model':ErrorResponse} for code in (401,403,404,409,422,503)})
 
@@ -32,6 +32,11 @@ def voting_week(week_start:date,context:MembershipContext=Depends(require_member
     if week_start.weekday()!=0:
         fail(422,'INVALID_WEEK_START','Week start must be Monday.','week_start')
     return service.week(db,context,week_start)
+
+
+@router.post('/wishes',response_model=RoundView)
+def wish(body:WishBody,request:Request,context:MembershipContext=Depends(require_membership),db:Session=Depends(get_db,scope='function')):
+    return service.wish(db,context,body,request.app.state.clock())
 
 
 @router.post('/{round_id}/more',response_model=RoundView)

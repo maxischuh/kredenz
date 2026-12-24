@@ -51,7 +51,8 @@ for(const language of ['de','en'] as const){
   await input.setInputFiles({name:'photo.jpg',mimeType:'image/jpeg',buffer:photo});
   const image=link.locator('img');await expect(image).toBeVisible();await expect(page.getByRole('alert')).toHaveCount(0);
   await expect.poll(()=>image.evaluate((element:HTMLImageElement)=>element.naturalWidth)).toBe(256);
-  await expect(colors).toHaveCount(0);await check();await page.screenshot({path:info.outputPath(`picture-${language}.png`),fullPage:true});
+  // The color stays, because it marks this person's purchases.
+  await expect(colors.getByRole('radio')).toHaveCount(8);await check();await page.screenshot({path:info.outputPath(`picture-${language}.png`),fullPage:true});
   const other=await browser.newContext({baseURL:'http://127.0.0.1:4174',viewport:{width:390,height:844}});
   try{
     const phone=await other.newPage();await openAs(phone,user,'#discover');await expect(phone.locator('.profile-link img')).toBeVisible();

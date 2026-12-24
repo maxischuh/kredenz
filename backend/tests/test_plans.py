@@ -181,3 +181,21 @@ def test_quantity_error_contract_and_household_database_constraints(imports_api)
     for row in invalid:
         with pytest.raises(IntegrityError),Session(engine) as db,db.begin():
             db.add(row);db.flush()
+
+
+def test_plan_recipes_keep_the_planned_version_and_stay_private(imports_api):
+    _,_,ids,app,a=imports_api
+    prefix,vid,dinner,lunch=setup_plan(imports_api)
+    manual={**lunch,'production_key':'external','recipe_version_id':None,'manual_title':'Synthetic external meal'}
+    plan=a.post(prefix,json={'week_start':'2027-01-04','meals':[dinner,lunch,manual]}).json()
+    path=prefix+'/'+plan['id']+'/recipes'
+    changed=json.loads(FIXTURE.read_bytes());changed['ingredients']='1 kg Synthetische neue Zutat'
+    upload(a,ids['x'],json.dumps(changed).encode())
+    response=a.get(path);assert response.status_code==200,response.text
+    [recipe]=response.json()
+    assert recipe['recipe_version_id']==vid
+    assert 'Synthetische neue Zutat' not in json.dumps(recipe['ingredients'],ensure_ascii=False)
+    current=a.get(f'/api/v1/households/{ids["x"]}/recipes/{recipe["id"]}').json()
+    assert current['recipe_version_id']!=vid and 'Synthetische neue Zutat' in json.dumps(current['ingredients'],ensure_ascii=False)
+    assert recipe['instructions']==current['instructions'] and recipe['title']==current['title']
+    assert client(app,'c').get(path).status_code==404

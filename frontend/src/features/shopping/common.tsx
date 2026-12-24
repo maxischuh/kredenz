@@ -2,6 +2,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ApiError,apiRequest} from '../../api/client';
 import {errorText,useI18n,translate,type Language} from '../../i18n';
 import {formatAmount,withUnit} from '../../i18n/format';
+import {useConnection} from '../../offline/connection';
 import {useSession} from '../account/SessionContext';
 import type {components} from '../../api/schema';
 
@@ -28,7 +29,7 @@ export function useAction(){
 }
 
 export function useRead<T>(path:string|null,version=0){
- const {clear,refresh}=useSession();const [data,setData]=useState<T|null>(null);const [error,setError]=useState<unknown>(null);const [loading,setLoading]=useState(!!path);const [loadedPath,setLoadedPath]=useState<string|null>(null);const previous=useRef(path);
+ const {clear,refresh}=useSession();const {epoch}=useConnection();const [data,setData]=useState<T|null>(null);const [error,setError]=useState<unknown>(null);const [loading,setLoading]=useState(!!path);const [loadedPath,setLoadedPath]=useState<string|null>(null);const previous=useRef(path);
  useEffect(()=>{
   const controller=new AbortController();
   if(previous.current!==path){setData(null);setError(null);previous.current=path;}
@@ -37,12 +38,14 @@ export function useRead<T>(path:string|null,version=0){
   setLoading(true);apiRequest<T>(path,{signal:controller.signal}).then(value=>{if(!controller.signal.aborted){setData(value);setError(null);setLoadedPath(path);}},reason=>{
    if(controller.signal.aborted)return;setError(reason);if(reason instanceof ApiError&&reason.status===401)clear();if(reason instanceof ApiError&&reason.status===404)void refresh().catch(()=>{});
   }).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();
- },[path,version]);
+ },[path,version,epoch]);
  return {data:previous.current===path?data:null,setData,error,loading,
   // Stays true during a background refresh, so an open form keeps its unsaved input.
   loaded:path!==null&&loadedPath===path};
 }
 
+/** The server or the connection will recover by itself. With a list on the screen that needs no message. */
+export function passing(error:unknown){return error instanceof ApiError&&(error.status===0||error.status>=500)&&error.code!=='LOCAL_STORAGE_FAILED';}
 export function ErrorBox({error}:{error:unknown}){return error!=null?<p role="alert">{errorText(error)}</p>:null;}
 export function Form({children,onSubmit,label}:{children:ReactNode;onSubmit:()=>void;label?:string}){
  const {t}=useI18n();return <form aria-label={label} onSubmit={event=>{event.preventDefault();onSubmit();}}

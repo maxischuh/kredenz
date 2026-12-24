@@ -12,9 +12,12 @@ test('hidden shopping keeps only the list synchronized and loads its setup on th
  await openAs(page,'loading-'+language);await setLanguage(page,language);await page.getByRole('link',{name:en?'Library':'Bibliothek',exact:true}).click();
  // The periodic synchronization runs every ten seconds, also while shopping is hidden.
  const before=count('/plans');await expect.poll(()=>count('/plans'),{timeout:25_000}).toBeGreaterThan(before+1);
- for(const path of ['/stores','/components','/lots','/productions','/recipes?limit=100'])expect(count(path),path).toBe(0);
+ for(const path of ['/stores','/components','/recipes?limit=100'])expect(count(path),path).toBe(0);
+ // Preparing for a lost connection reads these once in the background, never with every synchronization.
+ const prepared=Object.fromEntries(['/lots','/productions'].map(path=>[path,count(path)]));for(const [path,times] of Object.entries(prepared))expect(times,path).toBeLessThanOrEqual(1);
  await page.getByRole('link',{name:en?'Shopping':'Einkauf',exact:true}).click();
- for(const path of ['/stores','/components','/lots','/productions'])await expect.poll(()=>count(path),path).toBeGreaterThan(0);
+ for(const path of ['/stores','/components'])await expect.poll(()=>count(path),path).toBeGreaterThan(0);
+ for(const [path,times] of Object.entries(prepared))await expect.poll(()=>count(path),path).toBeGreaterThan(times);
  expect(count('/recipes?limit=100')).toBe(0);
  await page.locator('.tools-toggle').click();
  await page.getByRole('button',{name:en?'Review ingredients':'Zutaten zuordnen',exact:true}).click();

@@ -3,8 +3,12 @@ import type {components} from '../api/schema';
 import {ApiError,apiRequest} from '../api/client';
 import {useSession} from '../features/account/SessionContext';
 import {replay} from './replay';
+import {replayActions} from './actions';
+import {getReach,readAgain,subscribe} from './connection';
+import {prepareOffline} from './prepare';
+import {sendAction} from './send';
 import {decide,seenItem,withAnswers} from './settle';
-import {clearScope,pending,putPending,removePending,replaceItem,saveSnapshot,snapshot,scopeKey,type Me,type Pending,type Shopping,type Snapshot,type Summary} from './storage';
+import {actions,changeAction,completeAction,clearScope,pending,putPending,removePending,replaceItem,saveSnapshot,snapshot,scopeKey,type Me,type Pending,type Shopping,type Snapshot,type Summary} from './storage';
 import {randomUUID} from '../uuid';
 
 type Item=components['schemas']['ShoppingItemView'];
@@ -12,7 +16,7 @@ export function useShoppingSync(server:Shopping|null,plans:Summary[]|null,onRefr
  const {me,selected,clear,refresh}=useSession();const scope=scopeKey(me!.user_id,selected);
  const [drafts,setDrafts]=useState<Map<string,boolean>>(new Map());
  const [cache,setCache]=useState<Snapshot>();const [rows,setRows]=useState<Pending[]>([]);const [error,setError]=useState<unknown>(null);
- const [connection,setConnection]=useState<'offline'|'connecting'|'online'|'syncing'>(navigator.onLine?'connecting':'offline');
+ const [connection,setConnection]=useState<'offline'|'connecting'|'online'|'syncing'>(getReach()==='offline'?'offline':'connecting');
  const current=useRef({onRefresh,me,selected});current.current={onRefresh,me,selected};
  const run=useRef<(asked?:boolean)=>Promise<void>>(async()=>{});const writing=useRef(new Map<string,Promise<void>>());
  // Answers to own changes, shown until the shared list has caught up. The ref serves taps that follow at once.
@@ -22,26 +26,39 @@ export function useShoppingSync(server:Shopping|null,plans:Summary[]|null,onRefr
  useEffect(()=>{
   let active=true,busy=false,rerun=false,authLost=false;let socket:WebSocket|null=null;
   const valid=()=>active&&!authLost;
+  // Entries made just now need their results on this device too; otherwise ten minutes is recent enough.
+  let prepared=0;let preparing:number|undefined;const controller=new AbortController();
+  const prepare=()=>{if(preparing)return;preparing=window.setTimeout(()=>{
+   prepared=Date.now();preparing=undefined;const household=current.current.me?.households.find(value=>value.id===selected);
+   if(valid()&&household&&getReach()==='online')void prepareOffline(selected,household.timezone,controller.signal).catch(()=>{prepared=0;});
+  },4_000);};
   const storageError=()=>{if(active)setError(new ApiError(0,'LOCAL_STORAGE_FAILED'));};
   const load=async()=>{try{const values=await pending(scope);if(active)setRows(values);}catch{storageError();}};
   void snapshot(scope).then(value=>{if(active)setCache(value);},storageError);void load();
   // The regular refresh stays silent. Only a request by hand or a slow transfer is worth a changing label.
   async function connect(asked?:unknown){
-   if(!valid())return;if(asked===true&&navigator.onLine)setConnection('syncing');if(busy){rerun=true;return;}
+   if(!valid())return;if(asked===true&&navigator.onLine&&getReach()!=='offline')setConnection('syncing');if(busy){rerun=true;return;}
    if(!navigator.onLine){setConnection('offline');return;}
-   busy=true;const slow=window.setTimeout(()=>{if(valid()&&waiting.current&&navigator.onLine)setConnection('syncing');},800);
+   busy=true;const slow=window.setTimeout(()=>{if(valid()&&waiting.current&&getReach()!=='offline')setConnection('syncing');},4_000);
    try{
-    const identity=await apiRequest<Me>('/me');
+    const identity=await apiRequest<Me>('/me',{},undefined,{wait:8_000});
     if(!valid())return;
     if(identity.user_id!==current.current.me!.user_id){authLost=true;void refresh().catch(()=>{});return;}
     if(!identity.households.some(h=>h.id===selected)){authLost=true;await clearScope(scope);void refresh();return;}
-    const transmit=()=>replay({read:()=>pending(scope),put:row=>putPending(row,row.status==='conflict'),remove:removePending},async row=>{
-     try{const result=await apiRequest<Item>(`/households/${selected}/shopping-items/${row.itemId}`,{method:'PATCH',body:JSON.stringify({client_operation_id:row.client_operation_id,expected_revision:row.expected_revision,checked:row.checked})},identity.csrf_token);if(valid())answered(result);return result;}
+    let sent=0;const store={read:()=>actions(scope),change:(sequence:number,changes:Record<string,unknown>)=>changeAction(sequence,changes,changes.status==='conflict'),complete:completeAction};
+    const transmit=async()=>{
+     // Added items first: a tick on one of them becomes an ordinary shopping change.
+     sent=await replayActions(store,async action=>{try{return await sendAction(`/households/${selected}`,action,identity.csrf_token);}catch(reason){if(reason instanceof ApiError&&reason.status===401){authLost=true;clear();}throw reason;}},valid);
+     await replay({read:()=>pending(scope),put:row=>putPending(row,row.status==='conflict'),remove:removePending},async row=>{
+     try{const result=await apiRequest<Item>(`/households/${selected}/shopping-items/${row.itemId}`,{method:'PATCH',body:JSON.stringify({client_operation_id:row.client_operation_id,expected_revision:row.expected_revision,checked:row.checked})},identity.csrf_token,{wait:15_000});if(valid())answered(result);return result;}
      catch(reason){if(reason instanceof ApiError&&reason.status===401){authLost=true;clear();}if(reason instanceof ApiError&&[403,404].includes(reason.status))void refresh().catch(()=>{});throw reason;}
-    },valid);
+     },valid);
+    };
     if(navigator.locks)await navigator.locks.request('kredenz-shopping:'+scope,{ifAvailable:true},async lock=>{if(lock&&valid())await transmit();});else await transmit();
     if(!valid())return;
-    await load();setConnection('online');setError(null);current.current.onRefresh();
+    await load();if(getReach()==='offline'){setConnection('offline');return;}
+    setConnection('online');setError(null);if(sent)readAgain();current.current.onRefresh();
+    if(sent||Date.now()-prepared>600_000)prepare();
     if(!socket){
      const opened=new WebSocket(`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/api/v1/households/${selected}/shopping/notifications`);socket=opened;
      opened.onmessage=event=>{if(!valid())return;try{const value=JSON.parse(event.data);if(value.type==='shopping.changed'&&Number.isInteger(value.revision))current.current.onRefresh();}catch{/* Ignore malformed notifications; HTTP remains authoritative. */}};
@@ -55,10 +72,12 @@ export function useShoppingSync(server:Shopping|null,plans:Summary[]|null,onRefr
    finally{window.clearTimeout(slow);busy=false;if(rerun&&valid()){rerun=false;void connect();}}
   }
   run.current=connect;
-  const changed=()=>{void load();void connect();};const offline=()=>{setConnection('offline');socket?.close();socket=null;};
+  const changed=()=>{void load();void connect();};const offline=()=>{setConnection('offline');const open=socket;socket=null;open?.close();};
   window.addEventListener('kredenz-offline-change',changed);window.addEventListener('online',connect);window.addEventListener('offline',offline);window.addEventListener('focus',connect);
+  // Data saved on another screen, for example a confirmed week, belongs in the copy as well.
+  window.addEventListener('kredenz-data-saved',prepare);const unsubscribe=subscribe(()=>{if(getReach()==='offline')offline();});
   const timer=window.setInterval(connect,10_000);void connect();
-  return()=>{active=false;socket?.close();window.clearInterval(timer);window.removeEventListener('kredenz-offline-change',changed);window.removeEventListener('online',connect);window.removeEventListener('offline',offline);window.removeEventListener('focus',connect);};
+  return()=>{active=false;controller.abort();window.clearTimeout(preparing);window.removeEventListener('kredenz-data-saved',prepare);unsubscribe();socket?.close();window.clearInterval(timer);window.removeEventListener('kredenz-offline-change',changed);window.removeEventListener('online',connect);window.removeEventListener('offline',offline);window.removeEventListener('focus',connect);};
  },[scope]);
  useEffect(()=>{
   if(!server?.list_id||!plans)return;

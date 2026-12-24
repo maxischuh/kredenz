@@ -1,4 +1,4 @@
-"""What a dish is: type, treat and preparation facts used to build decks and weeks.
+"""What a dish is: type, cuisine, treat and preparation facts used to build decks and weeks.
 
 A stored row comes from an agent file or from a person. Without a row the type is a
 title-based suggestion, computed on every read and never presented as reviewed.
@@ -9,6 +9,7 @@ import re
 from sqlalchemy import select
 
 from app.core.errors import fail
+from app.modules.recipes import cuisine as cuisines
 from app.modules.recipes.models import Recipe, RecipeFacts, RecipeVersion
 
 DISH_TYPES = ('main', 'breakfast', 'snack', 'dessert', 'side', 'sauce', 'drink')
@@ -52,18 +53,29 @@ class Facts:
     servings_estimated: bool = False
     questions: tuple[str, ...] = ()
     revision: int = 0
+    cuisine: str | None = None
+    cuisine_origin: str = 'suggested'
 
     def fits(self, slot: str) -> bool:
         allowed = SLOT_TYPES.get(slot)
         return allowed is None or bool(allowed & set(self.dish_types))
 
 
+def _cuisine(row: RecipeFacts | None, version: RecipeVersion) -> tuple[str | None, str]:
+    if row and row.own_cuisine:
+        return None if row.own_cuisine == cuisines.NONE else row.own_cuisine, 'user'
+    if row and (labeled := cuisines.of_label(row.cuisine)):
+        return labeled, 'agent'
+    return cuisines.suggest(version.title, tuple(item for item in version.categories if isinstance(item, str)), version.ingredients_raw or ''), 'suggested'
+
+
 def of(row: RecipeFacts | None, version: RecipeVersion) -> Facts:
+    cuisine, cuisine_origin = _cuisine(row, version)
     if row is None:
-        return Facts((suggest_type(version.title, version.categories),))
+        return Facts((suggest_type(version.title, version.categories),), cuisine=cuisine, cuisine_origin=cuisine_origin)
     # An agent may know the preparation facts while the type is still only suggested.
     return Facts(tuple(row.dish_types), row.treat, row.origin, row.good_leftover, row.active_min, tuple(row.parts),
-                 row.servings_estimated, tuple(row.questions), row.revision)
+                 row.servings_estimated, tuple(row.questions), row.revision, cuisine, cuisine_origin)
 
 
 def for_recipes(db, household_id, pairs) -> dict:
@@ -100,5 +112,8 @@ def save(db, household_id, recipe_id, body, now):
     else:
         row.revision += 1
     row.dish_types, row.treat, row.origin, row.updated_at = list(body.dish_types), body.treat, 'user', now
+    # Older clients and the type list do not mention the cuisine; then it stays as it is.
+    if body.cuisine is not None:
+        row.own_cuisine = body.cuisine
     db.flush()
     return of(row, db.get(RecipeVersion, recipe.current_version_id))

@@ -2,6 +2,8 @@ import type {components} from '../../api/schema';
 
 export type Facts=components['schemas']['FactsView'];
 export type DishType=Facts['dish_types'][number];
+export type Cuisine=NonNullable<Facts['cuisine']>;
+export const cuisines:Cuisine[]=['asian','indian','middle_eastern','mediterranean','italian','european','mexican','american'];
 export const dishTypes:DishType[]=['main','breakfast','snack','dessert','side','sauce','drink'];
 /** Makes `next` the leading type and keeps deliberate additional types. */
 export function withPrimary(types:DishType[],next:DishType):DishType[]{return [next,...types.slice(1).filter(type=>type!==next)];}

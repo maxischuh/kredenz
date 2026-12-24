@@ -44,7 +44,7 @@ for(const width of [768,1280]){
     expect(b.x).toBeGreaterThanOrEqual(a.x+a.width);expect(Math.abs(b.y-a.y)).toBeLessThan(20);};
   const check=async()=>{expect(await page.evaluate(()=>{const area=document.querySelector('.app-scroll')!;return area.scrollWidth<=area.clientWidth;})).toBe(true);
     for(const colorScheme of ['light','dark'] as const){await page.emulateMedia({colorScheme});expect(await violations(page)).toEqual([]);}};
-  const administration=async()=>{await expect(page.locator('.admin-household .week-amounts .group').first()).toBeVisible();
+  const administration=async()=>{await expect(page.locator('.admin-household').first().locator('.week-amounts .group').first()).toBeVisible();
     await beside('.admin-household h4','.admin-household .week-amounts h5');await beside('.admin form label:nth-of-type(1)','.admin form label:nth-of-type(2)');
     await beside('#admin-users~ul li span','#admin-users~ul li a');await check();};
   await page.goto('/');await expect(page.locator('.user-list')).toBeVisible();

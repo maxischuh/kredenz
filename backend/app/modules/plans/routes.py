@@ -9,6 +9,9 @@ from app.modules.accounts.models import Household
 from app.modules.accounts.service import lock_household
 from app.modules.plans.models import Plan
 from app.modules.plans import filling,needs,service
+from app.modules.recipes.models import RecipeVersion
+from app.modules.recipes.schemas import RecipeDetail
+from app.modules.recipes.service import detail
 from app.modules.plans.schemas import NeedsBody,NeedsView,PlanCreate,PlanPatch,PlanConfirm,PlanSummary,PlanView,ProductionSummary,SharedPart
 
 router=APIRouter(prefix='/api/v1/households/{household_id}/plans',responses={code:{'model':ErrorResponse} for code in (401,403,404,409,422,503)})
@@ -27,6 +30,15 @@ def create(body:PlanCreate,request:Request,context:MembershipContext=Depends(req
 @router.get('/{plan_id}',response_model=PlanView)
 def read(plan_id:UUID,context:MembershipContext=Depends(require_membership),db:Session=Depends(get_db,scope='function')):
     return service.view(db,service.get_plan(db,context.household.id,plan_id))
+
+
+@router.get('/{plan_id}/recipes',response_model=list[RecipeDetail])
+def pinned_recipes(plan_id:UUID,request:Request,context:MembershipContext=Depends(require_membership),db:Session=Depends(get_db,scope='function')):
+    """Every recipe of the plan in the version that was planned, e.g. to cook without a connection."""
+    household=context.household.id;plan=service.get_plan(db,household,plan_id)
+    versions=db.execute(select(RecipeVersion.recipe_id,RecipeVersion.id).where(RecipeVersion.household_id==household,
+        RecipeVersion.id.in_({meal.recipe_version_id for meal in service.meals_for(db,plan) if meal.recipe_version_id})).order_by(RecipeVersion.id)).all()
+    return [detail(db,request.app.state.settings,household,recipe_id,version_id) for recipe_id,version_id in versions]
 
 
 @router.patch('/{plan_id}',response_model=PlanView)

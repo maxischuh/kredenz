@@ -126,11 +126,12 @@ def test_a_full_week_takes_few_votes_and_becomes_a_shopping_list(imports_api):
     days = sorted(served)
     assert len(days) == 7 and all('Hauptgericht' in served[day]['dinner'][0] for day in days)
     assert len({served[day]['dinner'][0] for day in days}) == 7
-    # Lunch reuses the previous dinner, so every dish is cooked once.
+    # Every dish is cooked for a dinner first; lunch is what the evening before left. Nothing is cooked for Monday's lunch.
+    assert 'lunch' not in served[days[0]]
     assert [served[day]['lunch'] for day in days[1:]] == [served[day]['dinner'] for day in days[:-1]]
     assert Counter(slot for day in days for slot in served[day])['breakfast'] == 2
-    # Four portions of mains every day.
-    assert sum(Decimal(diner['portions']) for meal in plan['meals'] if meal['slot'] in ('lunch', 'dinner') for diner in meal['diners']) == 28
+    # Seven dinners and six lunches for two.
+    assert sum(Decimal(diner['portions']) for meal in plan['meals'] if meal['slot'] in ('lunch', 'dinner') for diner in meal['diners']) == 26
     shared = a.get(f'{root}/plans/{plan["id"]}/shared-parts').json()
     assert [part['name'] for part in shared][-1] in ('reis kochen', 'zwiebeln würfeln')
     # More dishes for later weeks must not block the draft that is already there.
@@ -144,8 +145,8 @@ def test_a_full_week_takes_few_votes_and_becomes_a_shopping_list(imports_api):
     items = [item for section in shopping.json()['sections'] for item in section['items']]
     assert shopping.json()['conflicts'] == []
     lentils = [item for item in items if item['label'] == 'Testlinse']
-    # 250 g per recipe, scaled by portions/base: 28/4 mains, 4/8 breakfasts, 6/8 snack and 4/8 dessert.
-    assert len(lentils) == 1 and Decimal(lentils[0]['gross_qty']) == Decimal('250')*(Decimal(7)+Decimal('0.5')+Decimal('0.75')+Decimal('0.5'))
+    # 250 g per recipe, scaled by portions/base: 26/4 mains, 4/8 breakfasts, 6/8 snack and 4/8 dessert.
+    assert len(lentils) == 1 and Decimal(lentils[0]['gross_qty']) == Decimal('250')*(Decimal('6.5')+Decimal('0.5')+Decimal('0.75')+Decimal('0.5'))
     assert 'Salz' not in [item['label'] for item in items]
 
 
@@ -227,3 +228,29 @@ def test_recent_and_rejected_dishes_come_last_and_open_matches_first(imports_api
     agreed = {card['id'] for card in a.get(previous).json()['groups'][0]['found']}
     order = [card['recipe']['id'] for card in swipe(a, begin(a, root), lambda card: 'no')]
     assert set(order[:2]) == agreed and refused not in order
+
+
+def test_lunch_follows_dinner_and_skips_a_dish_that_does_not_keep(imports_api):
+    _, _, ids, _, a = imports_api
+    root = f'/api/v1/households/{ids["x"]}'
+    send(a, ids['x'], *(book(f'book:m:{index}', f'Hauptgericht {index}', servings={'amount': 4, 'basis': 'stated'}, good_leftover=index != 3) for index in range(8)))
+    save_needs(a, root, breakfasts=0, snacks=0, desserts=0)
+    path = begin(a, root, membership_ids=[str(ids['ax'])])
+    swipe(a, path, lambda card: 'favorite' if card['recipe']['title'] == 'Hauptgericht 3' else 'yes')
+    meals = a.post(path+'/plan').json()['plan']['meals']
+    dinner, lunch = ({(date.fromisoformat(meal['local_date'])-date(2027, 1, 4)).days: meal['title'] for meal in meals if meal['slot'] == slot} for slot in ('dinner', 'lunch'))
+    fresh = next(day for day, title in dinner.items() if title == 'Hauptgericht 3')
+    assert sorted(dinner) == list(range(7)) and 0 not in lunch
+    for day, title in lunch.items():
+        assert title == dinner[day-2 if day-1 == fresh and day > 1 else day-1]
+
+
+def test_a_household_without_dinners_cooks_for_lunch(imports_api):
+    _, _, ids, _, a = imports_api
+    root = f'/api/v1/households/{ids["x"]}'
+    library(a, ids['x'], mains=9, others=0)
+    save_needs(a, root, dinner_portions='0', breakfasts=0, snacks=0, desserts=0)
+    path = begin(a, root, membership_ids=[str(ids['ax'])])
+    swipe(a, path)
+    meals = a.post(path+'/plan').json()['plan']['meals']
+    assert len(meals) == 7 and {meal['slot'] for meal in meals} == {'lunch'}

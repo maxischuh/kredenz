@@ -111,11 +111,14 @@ def item_view(item, package=None, conversion=None):
         outstanding = max(Decimal(0), item.required_qty-item.purchased_qty)
         purchase = round_purchase(Quantity(outstanding, item.unit), package, conversion)
         total_purchase = item.purchased_qty+purchase.purchase.value
+        # Packages describe the whole amount, so buying them does not change the number.
+        packages = round_purchase(Quantity(total_purchase, item.unit), package, conversion).packages
         return ShoppingItemView(id=item.id, revision=item.revision, ingredient_id=item.ingredient_id, label=item.label,
                                state=item.state, unit=item.unit, category=item.category, gross_qty=ds(item.required_qty+item.stock_qty),
                                stock_qty=ds(item.stock_qty), required_qty=ds(item.required_qty), purchase_qty=ds(total_purchase),
                                purchased_qty=ds(item.purchased_qty), outstanding_qty=ds(outstanding), leftover_qty=ds(max(Decimal(0), total_purchase-item.required_qty)),
-                               packages=purchase.packages, checked=item.checked, manual=item.manual,
+                               packages=packages, checked=item.checked, manual=item.manual,
+                               purchased_by=item.purchased_by if item.checked and item.purchased_qty else None,
                                production_ids=item.production_ids, recipe_ids=item.recipe_ids)
 
 

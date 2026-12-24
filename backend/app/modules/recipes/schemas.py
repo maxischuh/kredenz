@@ -9,6 +9,7 @@ from app.modules.nutrition.schemas import NutritionView,ManualTag
 
 
 DishType = Literal['main','breakfast','snack','dessert','side','sauce','drink']
+Cuisine = Literal['asian','indian','middle_eastern','mediterranean','italian','european','mexican','american']
 
 
 class RecipeCard(BaseModel):
@@ -25,6 +26,8 @@ class RecipeCard(BaseModel):
     dish_types: list[DishType]
     treat: bool
     type_origin: Literal['suggested','agent','user']
+    cuisine: Cuisine | None = None
+    cuisine_origin: Literal['suggested','agent','user'] = 'suggested'
     servings_estimated: bool = False
     nutrition: NutritionView
 
@@ -94,6 +97,8 @@ class FactsBody(BaseModel):
     expected_revision: int = Field(ge=0, strict=True)
     dish_types: list[DishType] = Field(min_length=1, max_length=7)
     treat: bool
+    # Omitted keeps the cuisine. 'none' says that the dish belongs to no particular one.
+    cuisine: Cuisine | Literal['none'] | None = None
 
     @field_validator('dish_types')
     @classmethod
@@ -111,4 +116,6 @@ class FactsView(BaseModel):
     dish_types: list[DishType]
     treat: bool
     type_origin: Literal['suggested','agent','user']
+    cuisine: Cuisine | None
+    cuisine_origin: Literal['suggested','agent','user']
     servings_known: bool

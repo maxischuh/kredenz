@@ -9,11 +9,12 @@ Prefix /api/v1. H means /households/{household_id}. JSON uses snake_case, string
 | GET /users | 200 user_id and login of every active user. No session |
 | POST /sessions | login. 200 user_id, csrf_token and session cookie; 404 USER_NOT_FOUND |
 | DELETE /sessions/current | 204 and server-side revocation |
-| GET /me | 200 user_id, login, ui_language, avatar (color, picture_id or null) and active households |
+| GET /me | 200 user_id, login, ui_language, avatar (color, picture_id or null), taken_colors (used by others in the same households) and active households |
 | PATCH /me | ui_language de or en. 200 saved preference. See [language contract](I18N.md) |
-| PUT /me/avatar | color: green, teal, blue, purple, pink, red, orange or gray. 200 avatar |
+| PUT /me/avatar | color: green, teal, blue, purple, pink, red, orange or gray. 200 avatar; 409 AVATAR_COLOR_TAKEN if a housemate uses it, unless all eight are in use |
 | GET, PUT, DELETE /me/avatar/picture | Own picture only. GET 200 image/jpeg or 404; PUT raw JPEG, PNG, WebP or GIF bytes, 200 avatar, 422 INVALID_PICTURE, 413 REQUEST_LIMIT; DELETE 200 avatar |
-| GET H/members | 200 active profiles |
+| GET H/members | 200 active profiles with avatar |
+| GET H/members/{membership_id}/picture | 200 image/jpeg of a housemate, or 404 |
 | GET, POST /admin/households | All households with members / name, timezone. 201. No session |
 | PUT /admin/settings | default_language de or en. 200 the saved settings. Applies to new users and to browsers without a choice. No session |
 | POST /admin/users | login, optional household_id. 201 user_id, login. No session |
@@ -23,12 +24,13 @@ Prefix /api/v1. H means /households/{household_id}. JSON uses snake_case, string
 | GET, POST, DELETE /admin/demo | 200/201 login and household_id, null without a demo. POST takes language and creates or resets it. DELETE ends it, 204. No session |
 | POST H/imports | multipart file. 201 import_id, created, updated, unchanged, failed, warnings, errors |
 | POST H/imports/url | url. 201 recipe_id, title, result, warnings |
-| GET H/recipes | cursor and limit 1–100. 200 items, next_cursor and total |
+| GET H/recipes | cursor and limit 1–100, optional q, dish_type, cuisine and max_min. 200 items, next_cursor and total |
 | GET H/recipes/{id} | 200 card plus groups, steps, source and warnings |
 | PATCH H/recipes/{id} | expected_revision and overrides. 200 effective view |
 | GET H/media/{id} | Authorized image bytes. 404 for foreign ID |
 | GET H/rounds/week | week_start. 200 goals, swipes, plan and round of that week |
 | POST H/rounds | week_start, optional membership_ids and recipe_ids. 201 round |
+| POST H/rounds/wishes | week_start, recipe_id. 200 round with the caller's favourite |
 | POST H/rounds/{id}/more | Deals new recipes for what is missing. 200 round |
 | PATCH H/rounds/{id} | expected_revision, membership_ids. 200 updated open round |
 | PUT H/rounds/{id}/votes/{recipe_id} | choice yes, favorite, maybe or no. 200 own vote |
@@ -110,7 +112,7 @@ POST H/imports/url accepts `{url}` (at most 2,000 characters, `https://` may be 
 
 ## Library effective views
 
-GET H/recipes defaults to 20 items and accepts limit 1–100. Sort by source title and UUID. next_cursor is an opaque household-bound recipe/version position, or null; clients must not construct it. total counts all recipes matching the request's filter, not only the returned page. Malformed or foreign positions return 422 INVALID_CURSOR. Imports during pagination may alter the collection; a reload starts a fresh traversal.
+GET H/recipes defaults to 20 items and accepts limit 1–100. Sort by source title and UUID. next_cursor is an opaque household-bound recipe/version position, or null; clients must not construct it. total counts all recipes matching the request's filter, not only the returned page. Malformed or foreign positions return 422 INVALID_CURSOR. q (at most 100 characters) must match with every word in the title, source categories, cuisine or ingredients, ignoring case and accents; words of up to three letters must start a word. Recipes whose title matches come first. max_min leaves out recipes without a known total time. Imports during pagination may alter the collection; a reload starts a fresh traversal.
 
 Detail extends the card with recipe_version_id, original_servings, description, prep_min, cook_min, ingredient/instruction line groups, notes, source_url/source_label, source_yield, nutrition_raw, warnings, needs_review and authorized media URLs. Keep source text verbatim. Source URLs are clickable only for validated HTTP(S); originals and storage keys are never returned. GET H/media/{id}?thumbnail=true selects the thumbnail. Every image request rechecks active membership and uses no-store.
 
@@ -118,7 +120,7 @@ PATCH accepts only `{expected_revision,overrides:{servings:"6.5"}}`. Servings mu
 
 ### Dish types and prepared facts
 
-Cards carry `dish_types`, `treat`, `type_origin` (suggested, agent or user), `servings_estimated` and `active_min`. Details add `facts_revision`, `questions` and, only when the displayed title was corrected, `source_title`. GET H/recipes?dish_type=main filters the listing. GET H/recipe-facts lists all recipes compactly for sorting. PUT H/recipes/{id}/facts accepts `{expected_revision,dish_types,treat}` and marks the choice as a person's; revision 0 means only a suggestion exists.
+Cards carry `dish_types`, `treat`, `type_origin` (suggested, agent or user), `cuisine` (asian, indian, middle_eastern, mediterranean, italian, european, mexican, american or null), `cuisine_origin`, `servings_estimated` and `active_min`. Details add `facts_revision`, `questions` and, only when the displayed title was corrected, `source_title`. GET H/recipes?dish_type=main filters the listing. GET H/recipe-facts lists all recipes compactly for sorting. PUT H/recipes/{id}/facts accepts `{expected_revision,dish_types,treat,cuisine?}` and marks the choice as a person's. Without cuisine the current one stays as it is; `none` states that the dish belongs to none; revision 0 means only a suggestion exists.
 
 POST H/imports also accepts a `.json` file in the [`kredenz-recipes` format](MELA_IMPORT.md#prepared-recipe-files). Codes: INVALID_JSON or INVALID_RECIPE_FILE for the whole file; INVALID_RECIPE_ENTRY, UNKNOWN_RECIPE and CONFLICTING_SOURCE_ID per entry; warnings INGREDIENT_LINE_CHANGED, INGREDIENTS_NEED_REVIEW and UNKNOWN_SERVINGS. An invalid `products` entry rejects the file with INVALID_RECIPE_FILE. Every nutrition view has `estimated`, true when its values rest on estimated product profiles (`profile_source` `estimate`).
 
@@ -139,6 +141,8 @@ GET H/rounds lists summaries newest week first. GET H/rounds/{id} returns `{id,r
 
 No response includes another member's vote row or choice. GET H/rounds/{id}/recipes/{recipe_id} returns the authorized pinned source detail using the library detail shape.
 
+POST H/rounds/wishes accepts `{week_start,recipe_id}` and returns the RoundView. It creates the round if the week has none, adds the recipe if it was not dealt and stores the caller's favourite, all in one transaction. Repeating it changes nothing. The recipe is then first in the queue of everyone who has not voted on it; no response reveals that it was wished for. Errors: 404 for unknown or archived recipes, 409 RECIPE_NOT_PLANNABLE, SERVINGS_REQUIRED, WEEK_CONFIRMED, VOTER_REQUIRED or ROUND_CLOSED.
+
 POST H/rounds/{id}/more adds unseen recipes for the types that are still missing and returns the RoundView. It changes nothing while cards are left or nothing is missing. Without further recipes it gives 409 NO_MORE_RECIPES.
 
 PATCH H/rounds/{id} replaces the eligible membership set using expected_revision. It works only while open. Historical inactive round_members and votes remain stored but stop contributing. Ended household memberships stop contributing immediately to open rounds; rejoining creates a distinct membership. New rounds contain no copied votes.
@@ -153,6 +157,7 @@ POST H/rounds/{id}/close accepts `{expected_revision}`. Any household member can
 
 - GET/PUT H/week-needs reads and saves `{expected_revision,lunch_portions,dinner_portions,mains,sides,breakfasts,snacks,desserts}` and returns the resulting `swipes:{least,most}`. Revision 0 means defaults. Portions are decimal strings and may be "0"; a value equal to the number of members keeps following that number. Counts are 0–7.
 - POST H/rounds/{id}/plan creates a new draft from a complete round (201) and returns `{plan,gaps:[{dish_type,missing}]}`. For mains, missing counts days; otherwise dishes. Errors: 409 ROUND_INCOMPLETE, 409 NO_MATCHING_RECIPES.
+- GET H/plans/{id}/recipes returns the recipe detail of every recipe in the plan, each in the version that was planned. Clients save it for cooking without a connection.
 - GET H/plans/{id}/shared-parts returns `[{name,titles}]` for preparation that at least two dishes of the plan have in common.
 
 ## Weekly plan implementation contract
@@ -209,9 +214,9 @@ GET H/plans/{id}/shopping?store_id= returns `{list_id,revision,plan_id,plan_revi
 
 POST H/plans/{id}/shopping/recalculate accepts `{expected_revision,expected_list_revision,store_id?}`. List revision 0 means no list yet. Stale input yields 409 STALE_REVISION without partial changes. Deduct eligible prepared components before expanding residual inputs; then allocate ingredient stock and group compatible units. Both known unknowns and rejected lots remain explicit conflicts. A changed accepted serving basis withholds affected quantities using SHOPPING_PLAN_BASIS_CHANGED. Unresolved old pinned lines use SHOPPING_SOURCE_VERSION_CHANGED and require a new weekly draft with the current source, instead of an uneditable old correction form. Identical current recalculation preserves revisions. Other input changes mark cached results stale until reviewed/recalculated.
 
-Items contain id/revision, ingredient_id, original label/state/unit/category, gross_qty, stock_qty, required_qty (net), purchase_qty (total recorded plus rounded outstanding), purchased_qty, outstanding_qty, leftover_qty, packages, checked, manual and production/recipe provenance. Component summaries separately show total/stock/residual output. Default sections are produce, bakery, dry_goods, canned_goods, refrigerated, meat_fish, miscellaneous, frozen; frozen is last in both locales. Clients sort human labels using the chosen locale; shared IDs and calculations never depend on language.
+Items contain id/revision, ingredient_id, original label/state/unit/category, gross_qty, stock_qty, required_qty (net), purchase_qty (total recorded plus rounded outstanding), purchased_qty, outstanding_qty, leftover_qty, packages (for the whole amount, bought or not), checked, purchased_by (user_id of who ticked it, or null), manual and production/recipe provenance. Component summaries separately show total/stock/residual output. Default sections are produce, bakery, dry_goods, canned_goods, refrigerated, meat_fish, miscellaneous, frozen; frozen is last in both locales. Clients sort human labels using the chosen locale; shared IDs and calculations never depend on language.
 
-POST H/shopping-items/manual accepts `{label,quantity,unit,category}`. PATCH H/shopping-items/{id}/manual adds expected_revision to replace those fields; recorded purchases prevent an incompatible unit change. DELETE at that manual path with expected_revision archives the item and retains history. Recalculation preserves manual items and bought quantities, reopening only an unmet increase. Removed/generated-unit changes retain purchases with SHOPPING_RETAINED_PURCHASE until resolved/transferred. Checked writes and revision notifications are described below.
+POST H/shopping-items/manual accepts `{label,quantity,unit,category,client_operation_id?}`. With an operation ID, an identical retry returns the stored item and different content returns 409 OPERATION_ID_REUSED. PATCH H/shopping-items/{id}/manual adds expected_revision to replace those fields; recorded purchases prevent an incompatible unit change. DELETE at that manual path with expected_revision archives the item and retains history. Recalculation preserves manual items and bought quantities, reopening only an unmet increase. Removed/generated-unit changes retain purchases with SHOPPING_RETAINED_PURCHASE until resolved/transferred. Checked writes and revision notifications are described below.
 
 
 ## Shopping synchronization

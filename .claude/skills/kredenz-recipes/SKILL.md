@@ -68,7 +68,7 @@ Use exactly these fields; unknown ones are rejected. Always write every field ex
 | `dish_types` | One to three, best fit first (see below) |
 | `treat` | `true` for indulgent food you would not eat often: deep-fried, very rich, mostly sugar. Judge the dish, not a single ingredient |
 | `good_leftover` | `true` if it reheats or travels well as next-day lunch (stews, curries, bakes, grain salads). `false` if it suffers (crisp, fried, dressed leaves). `null` if unclear. This is about quality, not food safety: never state how long food keeps |
-| `cuisine` | Short German label, or `null` |
+| `cuisine` | Where the dish comes from, as a German adjective such as `Thailändisch`, `Italienisch` or `Schwäbisch`; the library filters by the groups Asiatisch, Indisch, Orientalisch, Mediterran, Italienisch, Europäisch, Mexikanisch and Amerikanisch. `null` if it belongs to none |
 | `servings` | `stated` if the source names portions or people. Otherwise `estimated` from the total amount: a main portion is roughly 400–600 g of food, or 80–100 g dry pasta, rice or pulses. For pieces (12 muffins, 1 cake) count sensible portions. `null` only when even an estimate is impossible |
 | `active_min` | Hands-on minutes if the steps make this clear, otherwise `null`. Baking, simmering and resting are not active |
 | `parts` | Preparation that other recipes could share, in German lowercase, `ingredient + verb` or the name of a base: `zwiebeln würfeln`, `reis kochen`, `tomatensauce`, `hähnchen anbraten`. At most five. Use identical wording for identical work across all files |

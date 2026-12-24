@@ -75,8 +75,9 @@ for(const language of ['de','en'] as const){
   await page.getByRole('button',{name:text('Woche füllen','Fill the week'),exact:true}).click();
   await expect(page.locator('.weekly-plan')).toBeVisible();
   await expect(page.locator('.week-gaps')).toHaveCount(0);
-  // One of them is the side dish.
-  await expect(page.locator('.week-total')).toContainText('22');
+  // Seven dinners, six lunches from the evening before and the side dish. Monday's lunch stays open: nothing was cooked for it.
+  await expect(page.locator('.week-total')).toContainText('21');
+  await expect(page.locator('.day').first()).not.toHaveText(/Mittagessen|Lunch/);
   await expect(page.locator('.day').nth(1)).toHaveText(/(Mittagessen|Lunch)[\s\S]*(Abendessen|Dinner)/);
   await expect(page.getByText(text('1 Arbeitsschritt nur einmal erledigen','Do 1 step only once'),{exact:true})).toBeVisible();
   expect(await violations(page)).toEqual([]);

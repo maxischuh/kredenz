@@ -55,12 +55,12 @@ for(const language of ['de','en'] as const){
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
   for(const size of [{width:390,height:844},{width:320,height:568}]){await page.setViewportSize(size);expect(await page.evaluate(()=>document.querySelector('.app-scroll')!.scrollWidth<=innerWidth)).toBe(true);}
   await page.screenshot({path:testInfo.outputPath(`cooked-${language}.png`),fullPage:true});
-  // A lost response must not spend stock twice when the same form is sent again.
   let lose=true;const operations:string[]=[];
   await page.route('**/cooking/batches',async route=>{operations.push(route.request().postDataJSON().client_operation_id);if(lose){lose=false;await route.fetch();return route.abort();}return route.continue();});
-  await save.click();await expect(cooked.getByRole('alert')).toBeVisible();
+  // The answer gets lost after saving. The entry counts at once and is sent again by itself under the same ID,
+  // so stock is never used twice.
   await save.click();await expect(dinner).toContainText(say('Gekocht: 3 Portionen','Cooked: 3 servings'));
-  expect(operations).toHaveLength(2);expect(operations[0]).toBe(operations[1]);
+  await expect.poll(()=>operations.length,{timeout:20_000}).toBe(2);expect(operations[0]).toBe(operations[1]);await expect(page.locator('.offline-status')).toHaveCount(0);
   expect((await read('/lots'))[0].quantity).toBe('549.5');expect(await read('/cooking/finished-food')).toHaveLength(1);
   const leftovers=page.getByRole('region',{name:say('Reste','Leftovers'),exact:true});await expect(leftovers).toContainText(say('Übrig: 3 Portionen','Left: 3 servings'));
 

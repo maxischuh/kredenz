@@ -69,6 +69,11 @@ class ManualItemBody(StrictBody):
     category: Category = 'miscellaneous'
 
 
+class ManualItemCreate(ManualItemBody):
+    # Lets a client retry after a lost response without adding the item twice.
+    client_operation_id: UUID | None = None
+
+
 class ManualItemPatch(ManualItemBody):
     expected_revision: int = Field(ge=1, strict=True)
 
@@ -99,6 +104,8 @@ class ShoppingItemView(BaseModel):
     leftover_qty: str
     packages: int | None
     checked: bool
+    # The user who recorded the purchase. Absent for stock and purchases from before this was stored.
+    purchased_by: UUID | None = None
     manual: bool
     production_ids: list[UUID]
     recipe_ids: list[UUID]

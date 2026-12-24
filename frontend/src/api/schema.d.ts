@@ -107,6 +107,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/households/{household_id}/members/{membership_id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Member Picture */
+        get: operations["get_member_picture_api_v1_households__household_id__members__membership_id__picture_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/avatar": {
         parameters: {
             query?: never;
@@ -387,6 +404,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/households/{household_id}/rounds/wishes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wish */
+        post: operations["wish_api_v1_households__household_id__rounds_wishes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/households/{household_id}/rounds/{round_id}/more": {
         parameters: {
             query?: never;
@@ -542,6 +576,26 @@ export interface paths {
         head?: never;
         /** Patch */
         patch: operations["patch_api_v1_households__household_id__plans__plan_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/households/{household_id}/plans/{plan_id}/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pinned Recipes
+         * @description Every recipe of the plan in the version that was planned, e.g. to cook without a connection.
+         */
+        get: operations["pinned_recipes_api_v1_households__household_id__plans__plan_id__recipes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/households/{household_id}/plans/{plan_id}/confirm": {
@@ -2478,6 +2532,8 @@ export interface components {
             dish_types: ("main" | "breakfast" | "snack" | "dessert" | "side" | "sauce" | "drink")[];
             /** Treat */
             treat: boolean;
+            /** Cuisine */
+            cuisine?: ("asian" | "indian" | "middle_eastern" | "mediterranean" | "italian" | "european" | "mexican" | "american") | "none" | null;
         };
         /**
          * FactsView
@@ -2502,6 +2558,13 @@ export interface components {
              * @enum {string}
              */
             type_origin: "suggested" | "agent" | "user";
+            /** Cuisine */
+            cuisine: ("asian" | "indian" | "middle_eastern" | "mediterranean" | "italian" | "european" | "mexican" | "american") | null;
+            /**
+             * Cuisine Origin
+             * @enum {string}
+             */
+            cuisine_origin: "suggested" | "agent" | "user";
             /** Servings Known */
             servings_known: boolean;
         };
@@ -3127,8 +3190,8 @@ export interface components {
             /** Reservations */
             reservations: components["schemas"]["ReservationView"][];
         };
-        /** ManualItemBody */
-        ManualItemBody: {
+        /** ManualItemCreate */
+        ManualItemCreate: {
             /** Label */
             label: string;
             /** Quantity */
@@ -3141,6 +3204,8 @@ export interface components {
              * @enum {string}
              */
             category: "produce" | "bakery" | "dry_goods" | "canned_goods" | "refrigerated" | "meat_fish" | "miscellaneous" | "frozen";
+            /** Client Operation Id */
+            client_operation_id?: string | null;
         };
         /** ManualItemPatch */
         ManualItemPatch: {
@@ -3198,6 +3263,8 @@ export interface components {
             /** Login */
             login: string;
             avatar: components["schemas"]["AvatarResult"];
+            /** Taken Colors */
+            taken_colors: ("green" | "teal" | "blue" | "purple" | "pink" | "red" | "orange" | "gray")[];
             /**
              * Ui Language
              * @enum {string}
@@ -3320,6 +3387,7 @@ export interface components {
              * Format: uuid
              */
             membership_id: string;
+            avatar: components["schemas"]["AvatarResult"];
         };
         /** MetricCoverage */
         MetricCoverage: {
@@ -4162,6 +4230,14 @@ export interface components {
              * @enum {string}
              */
             type_origin: "suggested" | "agent" | "user";
+            /** Cuisine */
+            cuisine?: ("asian" | "indian" | "middle_eastern" | "mediterranean" | "italian" | "european" | "mexican" | "american") | null;
+            /**
+             * Cuisine Origin
+             * @default suggested
+             * @enum {string}
+             */
+            cuisine_origin: "suggested" | "agent" | "user";
             /**
              * Servings Estimated
              * @default false
@@ -4208,6 +4284,14 @@ export interface components {
              * @enum {string}
              */
             type_origin: "suggested" | "agent" | "user";
+            /** Cuisine */
+            cuisine?: ("asian" | "indian" | "middle_eastern" | "mediterranean" | "italian" | "european" | "mexican" | "american") | null;
+            /**
+             * Cuisine Origin
+             * @default suggested
+             * @enum {string}
+             */
+            cuisine_origin: "suggested" | "agent" | "user";
             /**
              * Servings Estimated
              * @default false
@@ -4749,6 +4833,8 @@ export interface components {
             packages: number | null;
             /** Checked */
             checked: boolean;
+            /** Purchased By */
+            purchased_by?: string | null;
             /** Manual */
             manual: boolean;
             /** Production Ids */
@@ -5425,6 +5511,19 @@ export interface components {
              */
             state: "draft" | "confirmed";
         };
+        /** WishBody */
+        WishBody: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Recipe Id
+             * Format: uuid
+             */
+            recipe_id: string;
+        };
         /** WorkflowBody */
         WorkflowBody: {
             /** Expected Revision */
@@ -5971,6 +6070,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberResult"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_member_picture_api_v1_households__household_id__members__membership_id__picture_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membership_id: string;
+                household_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
                 };
             };
             /** @description Unauthorized */
@@ -7010,6 +7186,9 @@ export interface operations {
                 cursor?: string | null;
                 limit?: number;
                 dish_type?: ("main" | "breakfast" | "snack" | "dessert" | "side" | "sauce" | "drink") | null;
+                q?: string;
+                cuisine?: ("asian" | "indian" | "middle_eastern" | "mediterranean" | "italian" | "european" | "mexican" | "american") | null;
+                max_min?: number | null;
             };
             header?: never;
             path: {
@@ -7655,6 +7834,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VotingWeek"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    wish_api_v1_households__household_id__rounds_wishes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                household_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundView"];
                 };
             };
             /** @description Unauthorized */
@@ -8675,6 +8934,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pinned_recipes_api_v1_households__household_id__plans__plan_id__recipes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                household_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeDetail"][];
                 };
             };
             /** @description Unauthorized */
@@ -12119,7 +12455,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ManualItemBody"];
+                "application/json": components["schemas"]["ManualItemCreate"];
             };
         };
         responses: {
