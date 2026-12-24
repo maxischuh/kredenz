@@ -71,4 +71,4 @@ To build Kredenz from source instead, see [development](docs/DEVELOPMENT.md#comp
 
 ## License
 
-Copyright © 2026 Maximilian Schuh. Kredenz is free software under the [GNU Affero General Public License v3.0](LICENSE): you may use, change and share it. If you offer a changed version to others, including over a network, you must give them its source code. The fonts and photos on the website keep their own licenses, listed there and in `site/fonts`.
+Copyright © 2026 Maximilian Schuh. Kredenz is free software under the [GNU Affero General Public License v3.0](LICENSE): you may use, change and share it. If you offer a changed version to others, including over a network, you must give them its source code. The fonts, photos and device frames on the website keep their own licenses, listed there, in `site/fonts` and in `site/images`.
