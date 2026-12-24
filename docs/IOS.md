@@ -29,6 +29,10 @@ There are no third-party packages at run time.
 
 People enter the address they open in the browser. The app sends it as `Origin`, keeps the session cookie and the CSRF token like a browser, and listens for shopping changes over the same WebSocket. `Info.plist` allows plain HTTP to any address, because most servers at home have no certificate.
 
+## Moving meals
+
+Holding a meal in the week lifts it. The week then shows what letting go would do: days are measured once when the meal is lifted, and the middle of the card decides the day. `MealDragging.swift` uses its own gesture instead of the system's drag and drop, because the system shows no preview of a trade and flies the picture back after a drop. Everyone who cannot drag finds a menu for moving it on the meal's page.
+
 ## Offline
 
 Unlike the web app over plain HTTP, the app also starts without the server. SwiftData keeps the last copies and the waiting entries, separated by user and household. Entries follow the rules in [Shopping](SHOPPING.md): one operation ID each, sent in order, and a question when someone changed the same thing.

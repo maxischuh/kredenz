@@ -45,15 +45,16 @@ final class ShoppingLookTests: KredenzTestCase {
 }
 
 final class WeekLookTests: KredenzTestCase {
-    @MainActor func testWeek() {
-        let app = start(as: "demo")
+    @MainActor func testWeek() async throws {
+        let confirmed = try await Person("demo").confirmedPlan(), plan = try XCTUnwrap(confirmed, "Run ios/Tools/demo_week.py first.")
+        let app = start(as: "demo", ["-plan", plan])
         open(.week)
         let meals = app.buttons.matching(identifier: "meal")
         _ = waitFor(meals.firstMatch)
         sleep(2); picture("week")
         app.swipeUp(); app.swipeUp(); sleep(1); picture("week-bottom")
         app.swipeDown(); app.swipeDown(); app.swipeDown()
-        meals.element(boundBy: 0).tap()
+        meals.element(boundBy: 0).tap() // Not cooked by CookingTests, which starts with the last meal.
         sleep(2); picture("meal")
         waitFor(app.buttons["record-cooked"]).tap()
         sleep(2); picture("cooked")

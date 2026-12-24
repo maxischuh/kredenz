@@ -88,7 +88,7 @@ private struct RowTags: View {
         Text((recipe.dishTypes.map { t("dish." + $0) } + [recipe.cuisine.map { t("cuisine." + $0) }].compactMap(\.self)).joined(separator: " · ")).quiet(16).lineLimit(1)
     }
 }
-private struct ZoomSource: ViewModifier {
+struct ZoomSource: ViewModifier {
     var id: String, zoom: Namespace.ID?
     func body(content: Content) -> some View { if let zoom { content.matchedTransitionSource(id: id, in: zoom) } else { content } }
 }

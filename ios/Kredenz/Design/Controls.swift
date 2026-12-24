@@ -27,9 +27,11 @@ struct QuietButton: ButtonStyle {
 /// Touching a row tints it from edge to edge.
 struct RowButton: ButtonStyle {
     var bleed: CGFloat = .pagePadding
+    /// Whether a press colors the row.
+    var marks = true
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.contentShape(.rect)
-            .background { if configuration.isPressed { Color.soft.padding(.horizontal, -bleed) } }
+            .background { if configuration.isPressed, marks { Color.soft.padding(.horizontal, -bleed) } }
     }
 }
 extension ButtonStyle where Self == MainButton {

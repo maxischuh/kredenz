@@ -35,6 +35,17 @@ final class WeekTests: KredenzTestCase {
         for _ in 0..<10 { after = days(try await person.get(Self.plan + "/" + id)); if after == before { break }; try await Task.sleep(for: .milliseconds(500)) }
         XCTAssertEqual(after, before)
 
+        // Holding without moving changes nothing, and neither opens the meal; a tap does.
+        row("Auflauf").press(forDuration: 0.8)
+        sleep(1)
+        XCTAssert(app.buttons["Neue Woche planen"].exists)
+        let resting = days(try await person.get(Self.plan + "/" + id))
+        XCTAssertEqual(resting, before)
+        row("Auflauf").tap()
+        XCTAssert(app.buttons["Neue Woche planen"].waitForNonExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        _ = waitFor(row("Auflauf"))
+
         // Add a meal from the library.
         app.swipeUp()
         waitFor(app.buttons["Mahlzeit hinzufügen"].firstMatch).tap()

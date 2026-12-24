@@ -40,8 +40,9 @@ struct WeekView: View {
     @State private var work = Work()
     @State private var sheet: Sheet?
     @State private var path: [Page] = []
-    /// The day a dragged meal would land on.
-    @State private var target: String?
+    @State private var drag: MealDrag?
+    @State private var layout = WeekLayout()
+    @State private var scroll = ScrollPosition(edge: .top)
     @Namespace private var zoom
 
     enum Sheet: Identifiable {
@@ -70,6 +71,9 @@ struct WeekView: View {
                 }
                 .padding(.horizontal, .pagePadding).padding(.bottom, 30)
             }
+            .scrollPosition($scroll)
+            .onScrollGeometryChange(for: [CGFloat].self) { Self.scrolling($0) } action: { layout.scrolled = $1[0]; layout.longest = $1[1] }
+            .onGeometryChange(for: [CGFloat].self) { Self.visible($0) } action: { layout.viewport = $0[0]...max($0[0], $0[1]) }
             .background(Color.page).header(["/plans", "/productions"])
             .refreshable { await load() }
             .overlay(alignment: .bottom) { undoBar }
@@ -96,7 +100,11 @@ struct WeekView: View {
             case .leftover(let food, let title): LeftoverSheet(food: food, title: title)
             }
         }
-        .sensoryFeedback(.selection, trigger: target)
+        .modifier(DragFeedback(drag: drag))
+        // At the edges the page moves along with the meal.
+        .task(id: drag.map { !$0.landing }) {
+            while drag?.landing == false, (try? await Task.sleep(for: .milliseconds(16))) != nil { scrollAlong() }
+        }
     }
 
     private func load() async {
@@ -184,48 +192,111 @@ struct WeekView: View {
             return meals.isEmpty ? [Row(id: day, day: day, first: true)] : meals.map { Row(id: $0.id, day: day, meal: $0, first: $0.id == meals.first?.id) }
         }
     }
-    private func days(_ plan: Plan) -> some View {
-        VStack(spacing: 0) {
-            ForEach(rows(plan)) { row in
+    private func days(_ saved: Plan) -> some View {
+        let plan = drag?.preview(saved) ?? saved, rows = rows(plan)
+        return VStack(spacing: 0) {
+            ForEach(rows) { row in
                 Group {
-                    if let meal = row.meal { mealRow(meal, plan, first: row.first) }
+                    if let meal = row.meal { mealRow(meal, plan) }
+                    else if plan.state == "superseded" { Text(t("week.noMeals")).quiet().frame(maxWidth: .infinity, minHeight: 58, alignment: .leading).padding(.vertical, 8).padding(.leading, .dayColumn) }
                     else {
-                        HStack(spacing: 14) {
-                            DayLabel(day: row.day)
-                            if plan.state == "superseded" { Text(t("week.noMeals")).quiet() }
-                            else {
-                                Button { sheet = .edit(nil, day: row.day) } label: { HStack(spacing: 9) { IconView(.plus, size: 17); Text(t("week.addMeal")) }.font(.interface(16, .medium)).foregroundStyle(Color.highlight).frame(maxWidth: .infinity, minHeight: 58, alignment: .leading).contentShape(.rect) }
-                                    .buttonStyle(.plain).disabled(offline).accessibilityLabel(t("week.addOn", ["date": .text(t.date(row.day))]))
-                            }
-                        }
-                        .padding(.vertical, 8)
+                        Button { sheet = .edit(nil, day: row.day) } label: { HStack(spacing: 9) { IconView(.plus, size: 17); Text(t("week.addMeal")) }.font(.interface(16, .medium)).foregroundStyle(Color.highlight).frame(maxWidth: .infinity, minHeight: 58, alignment: .leading).padding(.vertical, 8).padding(.leading, .dayColumn).contentShape(.rect) }
+                            .buttonStyle(.plain).disabled(offline).accessibilityLabel(t("week.addOn", ["date": .text(t.date(row.day))])).transition(.opacity)
                     }
                 }
-                .background { if target == row.day { Color.soft.padding(.horizontal, -.pagePadding) } }
-                .overlay(alignment: .top) { Hairline(color: row.first ? .hairline : .clear) }
-                .dropDestination(for: String.self) { ids, _ in drop(ids, on: row.day) } isTargeted: { inside in
-                    if inside { target = row.day } else if target == row.day { target = nil }
-                }
+                .anchorPreference(key: RowPlaces.self, value: .bounds) { [row.id: $0] }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("days")) } action: { layout.rows[row.id] = $0 }
             }
             Hairline()
         }
+        .overlayPreferenceValue(RowPlaces.self) { DayMarks(rows: rows.map { ($0.id, $0.day, $0.first) }, places: $0, target: drag?.landing == false ? drag?.day : nil) }
+        .overlay(alignment: .topLeading) {
+            if let drag { LiftedMeal(drag: drag) { MealRow(meal: drag.meal, plan: saved, recipe: data.recipe(drag.meal.recipeVersionId), outcome: nil) } }
+        }
+        .coordinateSpace(.named("days"))
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { layout.top = $0 }
+        .gesture(LiftGesture(began: { lift($0, saved) }, moved: { layout.finger = $0; follow() }, ended: { letGo(cancelled: $0) }))
         .padding(.top, 12)
+        // The card in the hand passes over everything below the days.
+        .zIndex(1)
     }
-    private func drop(_ ids: [String], on day: String) -> Bool {
-        target = nil
-        guard !offline, let meal = editor.plan?.meals.first(where: { $0.id == ids.first }) else { return false }
-        move(meal, to: day)
+    private func mealRow(_ meal: Meal, _ plan: Plan) -> some View {
+        let lifted = drag?.meal.id == meal.id
+        return Button { if drag == nil, layout.dropped.timeIntervalSinceNow < -0.4 { path.append(.meal(meal.id)) } } label: {
+            MealRow(meal: meal, plan: plan, recipe: data.recipe(meal.recipeVersionId), outcome: outcome(meal, plan), zoom: zoom)
+                .opacity(lifted ? 0 : 1)
+                // The gap the meal will fall into.
+                .background { if lifted, drag?.landing == false { RoundedRectangle(cornerRadius: .radius).fill(Color.soft).padding(.vertical, 5) } }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("days")) } action: { place in
+                    layout.cards[meal.id] = place
+                    if lifted, drag?.landing == true { withAnimation(.spring(duration: 0.34, bounce: 0.22)) { drag?.corner = place.origin } }
+                }
+                .padding(.leading, .dayColumn)
+                .accessibilityElement(children: .combine).accessibilityLabel(Text(t.weekday(meal.localDate, wide: true) + ", " + t.date(meal.localDate) + ", " + MealRow.spoken(meal, plan, outcome(meal, plan), t)))
+        }
+        .buttonStyle(RowButton(marks: !lifted)).accessibilityIdentifier("meal")
+    }
+
+    // MARK: Moving a meal
+
+    private func lift(_ finger: CGPoint, _ plan: Plan) -> Bool {
+        let y = finger.y - layout.top
+        guard plan.state == "draft", !offline, drag == nil, let row = rows(plan).first(where: { $0.meal != nil && layout.rows[$0.id].map { ($0.minY...$0.maxY).contains(y) } == true }),
+              let meal = row.meal, !meal.locked, let card = layout.cards[meal.id] else { return false }
+        let bands = Format.week(plan.weekStart).map { day in (day: day, end: rows(plan).filter { $0.day == day }.compactMap { layout.rows[$0.id]?.maxY }.max() ?? 0) }
+        layout.finger = finger
+        drag = MealDrag(meal: meal, day: meal.localDate, corner: card.origin, size: card.size, grip: CGSize(width: finger.x - card.minX, height: y - card.minY), bands: bands)
+        editor.lastMove.map(editor.forgetMove)
         return true
     }
-    private func move(_ meal: Meal, to day: String) { withAnimation(.snappy) { editor.move(meal, to: day, in: household) } }
-
-    @ViewBuilder private func mealRow(_ meal: Meal, _ plan: Plan, first: Bool) -> some View {
-        let movable = plan.state == "draft" && !meal.locked && !offline
-        let button = Button { path.append(.meal(meal.id)) } label: { MealRow(meal: meal, plan: plan, recipe: data.recipe(meal.recipeVersionId), outcome: outcome(meal, plan), first: first, zoom: zoom) }
-            .buttonStyle(.row).accessibilityIdentifier("meal")
-        if movable {
-            button.draggable(meal.id) { Text(meal.title).font(.headline(20)).foregroundStyle(Color.ink).padding(14).background(Color.page, in: .rect(cornerRadius: .radius)) }
-        } else { button }
+    private func follow() {
+        guard var next = drag, !next.landing else { return }
+        let y = layout.finger.y - layout.top
+        next.corner = CGPoint(x: layout.finger.x - next.grip.width, y: y - next.grip.height)
+        // The middle of the card decides, as on the Home Screen, not the point where it is held.
+        let middle = next.corner.y + next.size.height / 2
+        let day = (next.bands.first { middle < $0.end } ?? next.bands.last)?.day ?? next.day
+        let corner = next.corner
+        drag?.corner = corner
+        if day != next.day { withAnimation(.spring(duration: 0.38, bounce: 0.18)) { drag?.day = day } }
+    }
+    private func letGo(cancelled: Bool) {
+        guard let held = drag, !held.landing else { return }
+        layout.dropped = .now
+        let day = cancelled ? held.meal.localDate : held.day
+        // The preview ends in the same moment as the move is stored; one after the other would show the trade twice.
+        withAnimation(.spring(duration: 0.38, bounce: 0.18)) {
+            drag?.saved = day != held.meal.localDate
+            drag?.day = day
+            if day != held.meal.localDate { editor.move(held.meal, to: day, in: household) }
+        }
+        // One moment later the gap has its final place, also when the meal returns to its old day.
+        Task {
+            await Task.yield()
+            withAnimation(.spring(duration: 0.34, bounce: 0.22)) {
+                if let gap = layout.cards[held.meal.id] { drag?.corner = gap.origin }
+                drag?.landing = true
+            } completion: { drag = nil }
+        }
+    }
+    nonisolated private static func scrolling(_ page: ScrollGeometry) -> [CGFloat] {
+        let insets = page.contentInsets.top + page.contentInsets.bottom
+        return [page.contentOffset.y + page.contentInsets.top, page.contentSize.height + insets - page.containerSize.height]
+    }
+    nonisolated private static func visible(_ page: GeometryProxy) -> [CGFloat] {
+        let frame = page.frame(in: .global)
+        return [frame.minY + page.safeAreaInsets.top, frame.maxY - page.safeAreaInsets.bottom]
+    }
+    private func scrollAlong() {
+        let edge: CGFloat = 90, up = layout.viewport.lowerBound + edge - layout.finger.y, down = layout.finger.y - (layout.viewport.upperBound - edge)
+        let speed = up > 0 ? -min(up, edge) / 8 : down > 0 ? min(down, edge) / 8 : 0
+        let next = min(max(0, layout.scrolled + speed), max(0, layout.longest))
+        // Only as far as there are days to reach.
+        let last = layout.top + (drag?.bands.last?.end ?? 0)
+        guard speed > 0 ? last > layout.viewport.upperBound - edge / 2 : layout.top < layout.viewport.lowerBound + edge / 2 else { return }
+        guard speed != 0, next != layout.scrolled else { return }
+        scroll.scrollTo(y: next)
+        follow()
     }
     private func outcome(_ meal: Meal, _ plan: Plan) -> Outcome? { plan.state == "confirmed" ? data.outcomes(household)?.first { $0.eventId == meal.eventId } : nil }
 
@@ -253,28 +324,31 @@ struct DayLabel: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge).fixedSize().frame(minWidth: 38).accessibilityElement().accessibilityLabel(t.weekday(day, wide: true) + ", " + t.date(day))
     }
 }
+extension CGFloat { static let dayColumn: CGFloat = 52 }
 private struct MealRow: View {
-    var meal: Meal, plan: Plan, recipe: RecipeDetail?, outcome: Outcome?, first: Bool, zoom: Namespace.ID
+    var meal: Meal, plan: Plan, recipe: RecipeDetail?, outcome: Outcome?, zoom: Namespace.ID? = nil
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.t) private var t
     var body: some View {
         HStack(spacing: 14) {
-            // Named once per day; VoiceOver hears it with every meal.
-            DayLabel(day: meal.localDate).opacity(first ? 1 : 0)
             // With very large text the words need the room.
-            if !size.isAccessibilitySize { Photo(recipe?.thumbnailUrl).frame(width: 66, height: 66).clipShape(.rect(cornerRadius: .radiusSmall)).matchedTransitionSource(id: meal.id, in: zoom) }
+            if !size.isAccessibilitySize { Photo(recipe?.thumbnailUrl).frame(width: 66, height: 66).clipShape(.rect(cornerRadius: .radiusSmall)).modifier(ZoomSource(id: meal.id, zoom: zoom)) }
             VStack(alignment: .leading, spacing: 3) {
                 Text(meal.title).font(.headline(20)).tracking(-0.2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                Text(subtitle).quiet(16).multilineTextAlignment(.leading)
+                Text(Self.subtitle(meal, plan, t)).quiet(16).multilineTextAlignment(.leading)
                 if meal.locked { HStack(spacing: 5) { IconView(.lock, size: 13); Text(t("week.locked")) }.font(.interface(14, .medium)).foregroundStyle(Color.muted) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let outcome, outcome.closed || Double(outcome.consumedQuantity) ?? 0 > 0 { IconView(.check, size: 17).foregroundStyle(Color.highlight).accessibilityLabel(t("cooking.eaten", ["servings": .text(t.servings(outcome.consumedQuantity))])) }
             else { IconView(.next, size: 16).foregroundStyle(Color.highlight).accessibilityHidden(true) }
         }
-        .padding(.vertical, 11).accessibilityElement(children: .combine)
+        .padding(.vertical, 11)
     }
-    private var subtitle: String {
+    static func spoken(_ meal: Meal, _ plan: Plan, _ outcome: Outcome?, _ t: Translator) -> String {
+        let eaten = outcome.flatMap { $0.closed || Double($0.consumedQuantity) ?? 0 > 0 ? t("cooking.eaten", ["servings": .text(t.servings($0.consumedQuantity))]) : nil }
+        return [meal.title, subtitle(meal, plan, t), meal.locked ? t("week.locked") : nil, eaten].compactMap(\.self).joined(separator: ", ")
+    }
+    private static func subtitle(_ meal: Meal, _ plan: Plan, _ t: Translator) -> String {
         [t.slot(meal.slot), Arrange.source(of: meal, in: plan.meals).map { t("week.leftoversOf", ["day": .text(t.weekday($0.localDate))]) }, t.servings(Decimals.portions(meal))].compactMap(\.self).joined(separator: " · ")
     }
 }
