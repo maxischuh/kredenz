@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // For a whole test. Continuous integration is about twice as slow as a laptop; each expectation still fails after 5 seconds.
+  timeout: 90_000,
   projects: [
     { name: 'status', testMatch: ['**/status.spec.ts', '**/brand.spec.ts'] },
     ...(process.env.KREDENZ_TEST_POSTGRES_BIN ? [{
