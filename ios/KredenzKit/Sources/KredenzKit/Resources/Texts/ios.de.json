@@ -27,5 +27,8 @@
   "ios.recipe.add": "Rezept hinzufügen",
   "ios.filter.active": "Filter ist aktiv",
   "ios.timer.running": "Noch {{time}}",
-  "ios.filter.any": "Alle"
+  "ios.filter.any": "Alle",
+  "ios.shopping.quickHint": "Zum Beispiel 2 kg Kartoffeln",
+  "ios.shopping.more": "Weitere Angaben",
+  "ios.shopping.web": "Vorräte, Läden und Komponenten"
 }

@@ -24,6 +24,21 @@ import Testing
         #expect(StepFacts.split("Bei 180 °C 25-30 Minuten, dann 1,5 Stunden, 90 Sekunden.").compactMap(\.seconds) == [1500, 5400, 90])
     }
 
+    @Test func quickItems() {
+        func read(_ text: String, _ language: Language = .de) -> [String]? { QuickItem(text, language).map { [$0.quantity, $0.unit, $0.label] } }
+        #expect(read("  Hafermilch ") == ["1", "count", "Hafermilch"])
+        #expect(read("2 kg Kartoffeln") == ["2", "kg", "Kartoffeln"])
+        #expect(read("500g Mehl") == ["500", "g", "Mehl"])
+        #expect(read("1,5 l Milch") == ["1.5", "l", "Milch"])
+        #expect(read("1.5 l milk", .en) == ["1.5", "l", "milk"])
+        #expect(read("3 Zitronen") == ["3", "count", "Zitronen"])
+        #expect(read("2 x Butter") == ["2", "count", "Butter"])
+        #expect(read("4 große Eier") == ["4", "count", "große Eier"])
+        #expect(read("7up") == ["1", "count", "7up"])
+        #expect(read("0 Eier") == ["1", "count", "0 Eier"])
+        #expect(read("   ") == nil)
+    }
+
     @Test func settling() throws {
         let cases = try Fixtures.json("settle"), base = cases["rejected"] as! [String: Any]
         for value in cases["cases"] as! [[String: Any]] {

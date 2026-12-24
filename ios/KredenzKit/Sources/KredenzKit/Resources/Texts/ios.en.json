@@ -27,5 +27,8 @@
   "ios.recipe.add": "Add a recipe",
   "ios.filter.active": "Filter is on",
   "ios.timer.running": "{{time}} left",
-  "ios.filter.any": "All"
+  "ios.filter.any": "All",
+  "ios.shopping.quickHint": "For example 2 kg potatoes",
+  "ios.shopping.more": "More details",
+  "ios.shopping.web": "Stock, stores and components"
 }

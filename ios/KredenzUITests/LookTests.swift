@@ -19,3 +19,21 @@ final class LookTests: KredenzTestCase {
         app.swipeLeft(); sleep(1); picture("cooking-2")
     }
 }
+
+final class ShoppingLookTests: KredenzTestCase {
+    @MainActor func testShopping() {
+        let app = start(as: "demo")
+        open(.shopping)
+        let recalculate = app.buttons["Einkauf neu berechnen"].firstMatch
+        if recalculate.waitForExistence(timeout: 4) { picture("shopping-stale"); recalculate.tap() }
+        let item = waitFor(app.buttons.matching(identifier: "item").firstMatch)
+        sleep(1); picture("shopping")
+        item.tap(); sleep(1); picture("shopping-ticked")
+        item.swipeLeft(); sleep(1); picture("shopping-swipe")
+        app.swipeDown()
+        let field = waitFor(app.textFields["quick-add"])
+        field.tap(); sleep(1); field.typeText("2 kg Kartoffeln"); picture("shopping-typing")
+        field.typeText("\n"); sleep(2); picture("shopping-added")
+        app.buttons["Liste und Laden"].firstMatch.tap(); sleep(1); picture("shopping-options")
+    }
+}
