@@ -30,5 +30,15 @@
   "ios.filter.any": "Alle",
   "ios.shopping.quickHint": "Zum Beispiel 2 kg Kartoffeln",
   "ios.shopping.more": "Weitere Angaben",
-  "ios.shopping.web": "Vorräte, Läden und Komponenten"
+  "ios.shopping.web": "Vorräte, Läden und Komponenten",
+  "ios.icon.title": "App-Icon",
+  "ios.icon.hint": "Jedes Icon hat auch eine dunkle, eine transparente und eine getönte Variante. Welche du siehst, richtet sich nach deinem Home-Bildschirm.",
+  "ios.icon.AppIcon": "Kredenz",
+  "ios.icon.IconOrange": "Orange",
+  "ios.icon.IconSage": "Salbei",
+  "ios.icon.IconPlum": "Pflaume",
+  "ios.icon.IconInitial": "Initiale",
+  "ios.icon.IconItalic": "Kursiv",
+  "ios.icon.IconSoup": "Einlage",
+  "ios.icon.IconSteam": "Dampf"
 }

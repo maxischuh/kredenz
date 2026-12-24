@@ -30,5 +30,15 @@
   "ios.filter.any": "All",
   "ios.shopping.quickHint": "For example 2 kg potatoes",
   "ios.shopping.more": "More details",
-  "ios.shopping.web": "Stock, stores and components"
+  "ios.shopping.web": "Stock, stores and components",
+  "ios.icon.title": "App icon",
+  "ios.icon.hint": "Every icon also has a dark, a clear and a tinted version. Your Home Screen decides which one you see.",
+  "ios.icon.AppIcon": "Kredenz",
+  "ios.icon.IconOrange": "Orange",
+  "ios.icon.IconSage": "Sage",
+  "ios.icon.IconPlum": "Plum",
+  "ios.icon.IconInitial": "Initial",
+  "ios.icon.IconItalic": "Italic",
+  "ios.icon.IconSoup": "Soup",
+  "ios.icon.IconSteam": "Steam"
 }

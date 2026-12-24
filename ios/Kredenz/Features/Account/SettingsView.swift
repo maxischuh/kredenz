@@ -49,6 +49,7 @@ struct SettingsView: View {
                         HStack(alignment: .firstTextBaseline) { Text(t("account.members")); Spacer(); Text(members.map(\.login).joined(separator: ", ")).foregroundStyle(Color.muted).multilineTextAlignment(.trailing) }.modifier(SettingsRow())
                     }
                 }
+                AppIconPicker()
                 VStack(alignment: .leading, spacing: 8) {
                     GroupedRows {
                         WebLink(title: t("ios.web.open"), fragment: "library").modifier(SettingsRow())

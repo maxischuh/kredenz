@@ -33,6 +33,12 @@ People enter the address they open in the browser. The app sends it as `Origin`,
 
 Holding a meal in the week lifts it. The week then shows what letting go would do: days are measured once when the meal is lifted, and the middle of the card decides the day. `MealDragging.swift` uses its own gesture instead of the system's drag and drop, because the system shows no preview of a trade and flies the picture back after a drop. Everyone who cannot drag finds a menu for moving it on the meal's page.
 
+## App icons
+
+`ios/Tools/icons.py` builds all icons from the bowl in `frontend/public/icon.svg` and the bundled fonts, as layers for Liquid Glass. Each has colors for light, dark, and clear or tinted. After a change, run `python3 ios/Tools/icons.py`; it needs fontTools, Pillow and Xcode. `--out FOLDER` shows all looks without touching the app. A new icon also needs a case in `AppIconPicker.swift`, a name in both languages, and its place in the build setting `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`.
+
+The Simulator of iOS 26.2 cannot show the system's message about a new icon and then refuses further changes until it restarts. `AppIconTests` skips itself there; use a newer one.
+
 ## Offline
 
 Unlike the web app over plain HTTP, the app also starts without the server. SwiftData keeps the last copies and the waiting entries, separated by user and household. Entries follow the rules in [Shopping](SHOPPING.md): one operation ID each, sent in order, and a question when someone changed the same thing.

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- A native iPhone app with all four tabs and a cooking view. It opens without a connection, also over plain HTTP at home. It is not in the App Store yet; [build it yourself](docs/IOS.md#build).
+- A native iPhone app with all four tabs and a cooking view. It opens without a connection, also over plain HTTP at home. Choose from eight app icons in the settings, each with a light, dark, clear and tinted look. It is not in the App Store yet; [build it yourself](docs/IOS.md#build).
 
 ## 0.1.0-beta.4
 
