@@ -11,6 +11,9 @@
 !frontend/index.html
 !frontend/public/**
 !frontend/src/**
+# Tests also read tests/fixtures, which the image does not need.
+frontend/src/**/*.test.ts
+frontend/src/**/*.test.tsx
 !.env.example
 !kredenz.tar.gz
 **/__pycache__

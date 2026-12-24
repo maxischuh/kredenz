@@ -1,6 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {apiRequest} from '../../api/client';
 import type {components} from '../../api/schema';
+import {BrandMark} from '../../BrandMark';
 import {Icon} from '../../Icon';
 import {Sheet} from '../../Sheet';
 import {locales,useI18n} from '../../i18n';
@@ -91,7 +92,7 @@ export function Agenda(props:Props){
               <div className={'meal-row'+(movable&&!busy?' movable':'')} {...(movable&&!busy?row(meal.id,day):{})}>
                 <time dateTime={day}>{dayName(day)}<b>{Number(day.slice(-2))}</b></time>
                 <h4><button className="meal-toggle" aria-expanded={open} onClick={()=>setExpanded(old=>open?old.filter(id=>id!==meal.id):[...old,meal.id])}>
-                  {image?<RecipePhoto url={image} title={meal.title} decorative/>:<span className="meal-symbol"><Icon name="bowl"/></span>}
+                  {image?<RecipePhoto url={image} title={meal.title} decorative/>:<span className="meal-symbol"><BrandMark size={24}/></span>}
                   <span>{meal.title}<small>{slotKey(meal.slot)?t(slotKey(meal.slot)!):meal.slot}{source&&' · '+t('week.leftoversOf',{day:dayName(source.local_date)})} · {t('servings',{count:Number(mealPortions(meal))})}</small>
                     {meal.locked&&<small className="meal-lock"><Icon name="lock" size={13}/>{t('week.locked')}</small>}
                   </span>

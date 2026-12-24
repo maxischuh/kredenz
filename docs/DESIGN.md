@@ -1,6 +1,6 @@
 # Mobile experience
 
-Kredenz is a phone-first web app. It uses real household data and [localized labels](I18N.md) throughout.
+Kredenz is a phone-first web app with a native [iPhone app](IOS.md) beside it. Both share the type, colors and tone described here; the iPhone app puts them into Apple's own tab bar, sheets, menus and gestures. Kredenz uses real household data and [localized labels](I18N.md) throughout.
 
 ## Brand
 
@@ -23,7 +23,7 @@ Kredenz reads like a food magazine and behaves like a native app: editorial head
 - Federo, EB Garamond and Figtree are open-source fonts.
 - The accent colors shapes, never text on the background (2.6:1).
 - The bowl and the word Kredenz form a centered nameplate above a thin rule. Page titles are larger and left-aligned, so the two never look alike.
-- The logo is a brush-drawn bowl with an open rim and three lines of steam: accent orange in the header, filled with accent and accent tint on the app icon. `frontend/design/icons/brush/build.py` draws it and writes `BrandMark.tsx` and `public/icon.svg`; `render.cjs` next to it renders the PNGs. Other icons, including photo placeholders, stay thin line icons.
+- The logo is a brush-drawn bowl with an open rim and three lines of steam: accent orange in the header, filled with accent and accent tint on the app icon. `frontend/design/icons/brush/build.py` draws it and writes `BrandMark.tsx` and `public/icon.svg`; `render.cjs` next to it renders the PNGs. The same bowl stands in for a missing photo and marks the start of cooking, in the web app and the iPhone app. All other icons are thin line icons.
 - The library opens with a lead story. All other recipes are headlines with a small picture on the right and only the known facts. A recipe opens like a feature: edge-to-edge picture, kicker, centered headline, italic standfirst, facts.
 - Time, energy and protein score stand in three equal columns without boxes. The score wears its band color as a capsule.
 - Rules and space separate content. A dark rule opens a recipe section; light rules separate rows and start at the text beside a tick.

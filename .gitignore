@@ -24,3 +24,10 @@ test-results/
 private/
 CLAUDE.local.md
 .claude/worktrees/
+
+# iPhone app: build output, personal Xcode state and signing
+.build/
+.swiftpm/
+ios/build/
+xcuserdata/
+ios/Config/Local.xcconfig

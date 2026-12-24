@@ -1,0 +1,33 @@
+{
+  "split": [
+    ["400 g Tagliatelle", "400 g", "Tagliatelle"],
+    ["80g Parmesan, gerieben", "80 g", "Parmesan, gerieben"],
+    ["1 ½ TL Salz", "1 ½ TL", "Salz"],
+    ["1/2 TL Chili", "1/2 TL", "Chili"],
+    ["2-3 Knoblauchzehen", "2-3", "Knoblauchzehen"],
+    ["ca. 200 ml Wasser", "ca. 200 ml", "Wasser"],
+    ["1 kleine Gurke", "1", "kleine Gurke"],
+    ["1 Dose (400 g) Tomaten", "1 Dose", "(400 g) Tomaten"],
+    ["2 tbsp. olive oil", "2 tbsp.", "olive oil"],
+    ["1 l Brühe", "1 l", "Brühe"],
+    ["100 Glasnudeln", "100", "Glasnudeln"],
+    ["2 große Zwiebeln", "2", "große Zwiebeln"]
+  ],
+  "unchanged": ["Salz und Pfeffer", "etwas Öl", "5-Minuten-Terrine", "2er-Pack Hefe", "100% Kakao", "", "12"],
+  "scaled": [
+    ["400 g Nudeln", 3, 2, "de", "600 g"],
+    ["325 ml Wasser", 1, 3, "de", "108 ml"],
+    ["1 EL Essig", 1, 2, "de", "½ EL"],
+    ["1 ½ TL Salz", 2, 1, "de", "3 TL"],
+    ["2-3 Zehen Knoblauch", 2, 1, "de", "4–6 Zehen"],
+    ["3 EL Stärke", 1, 3, "de", "1 EL"],
+    ["1 kg Mehl", 5, 4, "de", "1,25 kg"],
+    ["1 kg flour", 5, 4, "en", "1.25 kg"],
+    ["1.000 g Mehl", 1, 2, "de", "500 g"],
+    ["0,125 l Milch", 2, 1, "de", "0,25 l"],
+    ["1.125 kg Mehl", 2, 1, "de", "2,25 kg"]
+  ],
+  "facts": [
+    ["Bei 180 °C 25-30 Minuten backen, dann 5 min ruhen lassen. 2 Minuteneier dazu.", ["180 °C", "25-30 Minuten", "5 min"]]
+  ]
+}

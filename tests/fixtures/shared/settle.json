@@ -1,0 +1,21 @@
+{
+  "item": {"id": "a", "revision": 3, "ingredient_id": null, "label": "Milk", "state": "as_sold", "unit": "count", "category": "miscellaneous", "gross_qty": "2", "stock_qty": "0", "required_qty": "2", "purchase_qty": "2", "purchased_qty": "0", "outstanding_qty": "2", "leftover_qty": "0", "packages": null, "checked": false, "purchased_by": null, "manual": true, "production_ids": [], "recipe_ids": []},
+  "rejected": {"checked": true, "error": "REVISION_CONFLICT", "server_revision": 3, "seen": {"label": "Milk", "unit": "count", "quantity": "2", "needed": "2", "checked": false}},
+  "cases": [
+    {"name": "sends it again when only the revision moved", "ticks": [{}], "item": {}, "stale": false, "decision": "resend"},
+    {"name": "drops it when the shared state already is what was wanted", "ticks": [{}], "item": {"checked": true, "purchase_qty": "5"}, "stale": false, "decision": "drop"},
+    {"name": "follows the last of several choices", "ticks": [{}, {"checked": false, "error": null}], "item": {}, "stale": false, "decision": "drop"},
+    {"name": "waits for a list that includes the rejection", "ticks": [{}], "item": {"revision": 2}, "stale": false, "decision": "wait"},
+    {"name": "asks after a changed amount", "ticks": [{}], "item": {"purchase_qty": "3"}, "stale": false, "decision": "ask"},
+    {"name": "asks after a changed need behind the same amount", "ticks": [{}], "item": {"required_qty": "1"}, "stale": false, "decision": "ask"},
+    {"name": "asks after a changed name", "ticks": [{}], "item": {"label": "Oat milk"}, "stale": false, "decision": "ask"},
+    {"name": "asks after a changed unit", "ticks": [{}], "item": {"unit": "ml"}, "stale": false, "decision": "ask"},
+    {"name": "asks when nothing is needed any more", "ticks": [{}], "item": {"required_qty": "0"}, "stale": false, "decision": "ask"},
+    {"name": "asks when another person changed the tick in between", "ticks": [{"seen": {"label": "Milk", "unit": "count", "quantity": "2", "needed": "2", "checked": true}}], "item": {}, "stale": false, "decision": "ask"},
+    {"name": "asks about a removed item", "ticks": [{"error": "SHOPPING_ITEM_REMOVED"}], "item": null, "stale": false, "decision": "ask"},
+    {"name": "asks about an unknown reason", "ticks": [{"error": "OPERATION_ID_REUSED"}], "item": {}, "stale": false, "decision": "ask"},
+    {"name": "asks about a change saved by an earlier version", "ticks": [{"seen": null}], "item": {}, "stale": false, "decision": "ask"},
+    {"name": "holds a calculated item while the list is outdated", "ticks": [{"error": "SHOPPING_STALE", "server_revision": null}], "item": {"manual": false}, "stale": true, "decision": "ask"},
+    {"name": "sends a calculated item after the list was recalculated", "ticks": [{"error": "SHOPPING_STALE", "server_revision": null}], "item": {"manual": false}, "stale": false, "decision": "resend"}
+  ]
+}
