@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.4
 
 - Search the library by dish or ingredient, and narrow it by type, cuisine and total time.
 - Recipes have a cuisine such as Asian, Indian or Italian. Kredenz suggests it from clear signs; you can change it in the recipe or under "Sort recipes".
@@ -14,6 +14,8 @@
 - Away from home, the app opens after a short wait instead of hanging.
 
 API: `GET recipes` accepts `q`, `cuisine` and `max_min`. `POST rounds/wishes` and `GET plans/{id}/recipes` are new. `POST shopping-items/manual` accepts `client_operation_id`, so a retry never adds an item twice. Shopping items carry `purchased_by`, and `packages` now covers the whole amount, bought or not. `GET me` returns `taken_colors`, members carry their `avatar`, `GET members/{id}/picture` is new, and `PUT me/avatar` answers 409 `AVATAR_COLOR_TAKEN`.
+
+Updating from 0.1.0-beta.3: run `./update.sh` as usual. If people in a household have the same avatar colour, the one who joined first keeps it and the others get a new one, which they can change in the settings.
 
 ## 0.1.0-beta.3
 

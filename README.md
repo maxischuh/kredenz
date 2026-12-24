@@ -21,7 +21,7 @@ You need a computer that stays on, with Docker and Compose. An old laptop or a u
 1. Get the setup files. They come out of the [Kredenz image](https://hub.docker.com/r/maxischuh/kredenz) itself, for x86-64 or ARM64:
 
    ```sh
-   docker run --rm maxischuh/kredenz:0.1.0-beta.3 setup | tar -xz
+   docker run --rm maxischuh/kredenz:0.1.0-beta.4 setup | tar -xz
    cd kredenz
    ```
 
