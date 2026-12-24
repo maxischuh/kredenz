@@ -62,7 +62,9 @@ def main():
             subprocess.run(control + ['start', '-l', str(path/'postgres.log'), '-o',
                                       f'-h 127.0.0.1 -p {port} -c unix_socket_directories='], check=True, capture_output=True)
             settings = Settings(host='127.0.0.1', port=port, db='postgres', user='mise', password='synthetic',
-                                KREDENZ_DATA_DIR=path/'media', KREDENZ_COOKIE_SECURE=False, KREDENZ_ALLOWED_ORIGINS=['http://127.0.0.1:4174','http://127.0.0.1:4175','http://kredenz-home.test:4174'])
+                                KREDENZ_DATA_DIR=path/'media', KREDENZ_COOKIE_SECURE=False, KREDENZ_ALLOWED_ORIGINS=['http://127.0.0.1:4174','http://127.0.0.1:4175','http://kredenz-home.test:4174',
+                                # The iPhone app speaks to the server directly and names its address as the origin.
+                                'http://127.0.0.1:8001'])
             environment = {'PATH': os.defpath, 'POSTGRES_HOST': settings.host, 'POSTGRES_PORT': str(port),
                            'POSTGRES_DB': settings.db, 'POSTGRES_USER': settings.user, 'POSTGRES_PASSWORD': 'synthetic'}
             subprocess.run([sys.executable, '-m', 'alembic', 'upgrade', 'head'],

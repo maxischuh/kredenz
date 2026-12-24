@@ -161,6 +161,12 @@ import Observation
         guard refreshing == nil, phase != .server else { return }
         refreshing = Task { await load(); refreshing = nil }
     }
+    public func reload() async { await load() }
+    /// Entries and ticks of this user that no server has yet.
+    public func unsent() async -> Int {
+        guard let me else { return 0 }
+        return (try? await store.unsent(user: me.userId)) ?? 0
+    }
     public func retry() async { error = nil; connection.check(); await load() }
 
     /// The app is in front, or not.
