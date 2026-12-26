@@ -6,7 +6,7 @@ Kredenz is self-hosted. Recipes, votes, plans and nutrition targets stay on your
 
 ## Who it is for
 
-A household that already keeps recipes in [Mela](https://mela.recipes) and can run Docker on a small home server. It works for one person or several, with guests and with plans that change during the week.
+A household that already has recipes it likes, on websites or in an app such as [Mela](https://mela.recipes), and can run Docker on a small home server. It works for one person or several, with guests and with plans that change during the week.
 
 ## The weekly routine
 

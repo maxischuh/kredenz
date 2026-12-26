@@ -179,4 +179,4 @@ The image goes to Docker Hub as `kredenz` when the repository has the variable `
 
 After each release the README also replaces the page on Docker Hub, with links made absolute by `.github/dockerhub-readme.sh`; the token needs its delete permission only for this. To refresh the page without a release, run the workflow “Docker Hub page” by hand.
 
-The website in `site/` is plain HTML and is published by the pages workflow when it changes on `main`. The address in the legal notice comes from the repository secrets `IMPRINT_STREET`, `IMPRINT_TOWN` and `IMPRINT_EMAIL`; without them nothing is published.
+The website in `site/` is plain HTML and is published by the pages workflow when it changes on `main`. The address in the legal notice comes from the repository secrets `IMPRINT_STREET`, `IMPRINT_TOWN` and `IMPRINT_EMAIL`; without them nothing is published. List new pages in `site/sitemap.xml`, except those marked `noindex`.

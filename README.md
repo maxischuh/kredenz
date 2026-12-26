@@ -10,7 +10,7 @@
 1. **Sideboard**, credenza: where the dishes stand ready before a meal.
 2. **Meal planner** for a household: everyone votes on dishes, the winners fill the week, and one shopping list comes out of it.
 
-Kredenz runs on your own server and works with the recipes you already have in [Mela](https://mela.recipes). The app speaks English and German.
+Kredenz runs on your own server and works with [your own recipes](https://maxischuh.github.io/kredenz/recipes.html): paste a web address or import a collection, for example from [Mela](https://mela.recipes). The app speaks English and German.
 
 [Website](https://maxischuh.github.io/kredenz/) · [Releases](https://github.com/maxischuh/kredenz/releases) · Version 0.1.0 *β*
 
