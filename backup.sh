@@ -11,7 +11,10 @@ fail() { echo "$*" >&2; exit 1; }
 [ -f .env ] || fail "No .env here. Run this in the folder of your Kredenz installation."
 target=${1:-backups/$(date +%Y%m%d-%H%M%S)}
 [ ! -e "$target" ] || fail "$target already exists."
-mkdir -p "$(dirname "$target")"
+if [ ! -d "$(dirname "$target")" ]; then
+  mkdir -p "$(dirname "$target")"
+  [ -z "${SUDO_USER:-}" ] || chown "$SUDO_USER" "$(dirname "$target")"
+fi
 umask 077
 mkdir "$target"
 # Shared folders on a Synology ignore umask.

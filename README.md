@@ -39,7 +39,7 @@ You need a computer that stays on, with Docker and Compose. An old laptop or a u
 
 4. Open the address the script printed.
 
-Later, `./update.sh` backs up your data and installs the newest release. `./backup.sh` only backs up.
+Later, `./update.sh` backs up your data and installs the newest release. If you want, Administration gets [a button for that](docs/OPERATIONS.md#update-with-a-button). `./backup.sh` only backs up.
 
 To build Kredenz from source instead, see [development](docs/DEVELOPMENT.md#compose-startup).
 

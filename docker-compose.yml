@@ -54,11 +54,12 @@ services:
       KREDENZ_MAX_ENTRY_BYTES: ${KREDENZ_MAX_ENTRY_BYTES:-${MISE_MAX_ENTRY_BYTES:-20971520}}
       KREDENZ_MAX_IMAGE_PIXELS: ${KREDENZ_MAX_IMAGE_PIXELS:-${MISE_MAX_IMAGE_PIXELS:-20000000}}
       KREDENZ_MAX_JSON_BYTES: ${KREDENZ_MAX_JSON_BYTES:-${MISE_MAX_JSON_BYTES:-1048576}}
+      KREDENZ_UPDATER_URL: ${COMPOSE_PROFILES:+http://updater:8001}
     ports:
       - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8080}:8000"
     volumes:
       - media:/data
-    networks: [default, database]
+    networks: [default, database, updates]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -67,7 +68,25 @@ services:
       interval: 5s
       timeout: 4s
       retries: 12
+  # Only with COMPOSE_PROFILES=updater in .env: the button "Update now" in Administration. Docker's socket gives
+  # control over the whole server, so it stays out of web, and only web can ask this container for an update.
+  updater:
+    <<: *kredenz
+    profiles: [updater]
+    restart: unless-stopped
+    user: "0:0"
+    read_only: true
+    security_opt: ["no-new-privileges:true", "label=disable"]
+    command: ["/app/.venv/bin/python", "-m", "app.updater"]
+    volumes:
+      # Written out, because the release bundle would turn the short form with a variable into a named volume.
+      - type: bind
+        source: ${KREDENZ_DOCKER_SOCKET:-/var/run/docker.sock}
+        target: /var/run/docker.sock
+    networks: [updates]
 networks:
+  updates:
+    internal: true
   # Has no way out: only Kredenz reaches the database, and the database reaches nothing.
   database:
     internal: true
