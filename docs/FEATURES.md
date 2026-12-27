@@ -44,6 +44,7 @@
 ## Household and interface
 
 - Administration sets the dishes and portions of a normal week per household.
+- Administration finds the newest release and, if you allow it, [installs it](OPERATIONS.md#update-with-a-button).
 - A [demo](DEVELOPMENT.md#demo) with its own recipes and a second person who votes at random.
 - English and German. Administration sets the default, and everyone can choose their own language.
 - No passwords: each person has a personal link ([what that means](CONCEPTS.md#access)).

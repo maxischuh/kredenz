@@ -6,3 +6,6 @@ services:
   web:
     build: !reset null
     image: KREDENZ_NAMESPACE/kredenz:KREDENZ_VERSION
+  updater:
+    build: !reset null
+    image: KREDENZ_NAMESPACE/kredenz:KREDENZ_VERSION

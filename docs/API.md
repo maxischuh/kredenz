@@ -22,6 +22,9 @@ Prefix /api/v1. H means /households/{household_id}. JSON uses snake_case, string
 | DELETE /admin/households/{id}/members/{id} | Ends membership. 204. No session |
 | GET, PUT /admin/households/{id}/week-needs | As H/week-needs. No session |
 | GET, POST, DELETE /admin/demo | 200/201 login and household_id, null without a demo. POST takes language and creates or resets it. DELETE ends it, 204. No session |
+| GET /admin/updates | 200 version, state (idle, running, failed, or null without the updater), output: the last lines of update.sh. No session |
+| GET /admin/updates/newest | Asks GitHub. 200 version, newest, page; 502 UPDATE_CHECK_FAILED. No session |
+| POST /admin/updates | Installs the newest release. No body. 202 as GET, also if one is running; 409 UPDATER_MISSING. No session |
 | POST H/imports | multipart file. 201 import_id, created, updated, unchanged, failed, warnings, errors |
 | POST H/imports/url | url. 201 recipe_id, title, result, warnings |
 | GET H/recipes | cursor and limit 1–100, optional q, dish_type, cuisine and max_min. 200 items, next_cursor and total |

@@ -6,6 +6,7 @@ import {errorText,setDefaultLanguage,useI18n} from '../../i18n';
 import {languageOptions} from '../../i18n/LanguagePicker';
 import {useSession} from '../account/SessionContext';
 import {DemoSettings,type Demo} from './DemoSettings';
+import {UpdateSettings} from './UpdateSettings';
 import {WeekAmounts} from './WeekAmounts';
 
 type Household=components['schemas']['AdminHousehold'];
@@ -69,6 +70,7 @@ export function AdminView(){
           <button disabled={busy}>{t('admin.createUser')}</button></form>
       </section>
       <DemoSettings demo={demo} busy={busy} act={operation=>void act(operation)}/>
+      <UpdateSettings/>
     </>}
     <p><a href={destinationHref(me?'account':'library',selected)}>{t('admin.back')}</a></p>
   </section>;

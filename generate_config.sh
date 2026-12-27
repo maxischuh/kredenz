@@ -1,6 +1,6 @@
 #!/bin/sh
 # Writes .env: asks for the address and the port and creates a random database password.
-# Without a terminal the suggested values are used; WEB_PORT and KREDENZ_ADDRESS answer in advance.
+# Without a terminal the suggested values are used; WEB_PORT, KREDENZ_ADDRESS and KREDENZ_UPDATER answer in advance.
 set -eu
 # Synology keeps Docker here, outside the usual path.
 PATH=$PATH:/usr/local/bin
@@ -57,6 +57,9 @@ else
   done
 fi
 
+updater=${KREDENZ_UPDATER:-$(ask 'Install updates with a button in Kredenz? Adds a container that controls Docker (yes or no)' no)}
+case $updater in [Yy]|[Yy][Ee][Ss]) updater=updater ;; [Nn]|[Nn][Oo]) updater= ;; *) fail "Answer yes or no: $updater" ;; esac
+
 password=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
 [ ${#password} -eq 48 ] || fail "Could not create a random password."
 
@@ -64,6 +67,7 @@ umask 077
 trap 'rm -f .env.new' EXIT
 sed -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$password|" \
     -e "s|^WEB_PORT=.*|WEB_PORT=$port|" \
+    -e "s|^COMPOSE_PROFILES=.*|COMPOSE_PROFILES=$updater|" \
     -e "s|^KREDENZ_ALLOWED_ORIGINS=.*|KREDENZ_ALLOWED_ORIGINS=[$origins]|" \
     -e "s|^KREDENZ_COOKIE_SECURE=.*|KREDENZ_COOKIE_SECURE=$secure|" .env.example > .env.new
 mv .env.new .env

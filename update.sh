@@ -74,7 +74,10 @@ main() {
 
   backup=backups/$(date +%Y%m%d-%H%M%S)-$current
   ./backup.sh "$backup"
-  for file in docker-compose.yml .env.example generate_config.sh backup.sh update.sh; do mv "$new_files/$file" "$file"; done
+  for file in docker-compose.yml .env.example generate_config.sh backup.sh update.sh; do
+    [ -z "${SUDO_USER:-}" ] || chown "$SUDO_USER" "$new_files/$file"
+    mv "$new_files/$file" "$file"
+  done
   docker compose up -d --wait --remove-orphans || fail "Kredenz $wanted did not start. See: docker compose logs migrate web. Your data from before is in $backup; docs/OPERATIONS.md, Roll back, explains the way back."
   echo "Kredenz $wanted is running. The backup from before is in $backup."
 }

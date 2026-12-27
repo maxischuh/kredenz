@@ -15,6 +15,7 @@ These procedures were exercised with synthetic data in an isolated Docker Compos
 | `web` | `kredenz` | the database, the internet | interface and API; the only published port |
 | `migrate` | `kredenz` | the database | brings the database up to date, then stops |
 | `db` | `postgres` | nothing | keeps the data |
+| `updater` (optional) | `kredenz` | Docker | installs updates from Administration, see [below](#update-with-a-button) |
 
 `web` and `migrate` run without root and without Linux capabilities. `db` and `web` start again after a server restart (`restart: unless-stopped`), except containers someone stopped on purpose. `migrate` is meant to show as exited.
 
@@ -70,6 +71,22 @@ docker compose up -d
 
 The script asks GitHub for the newest release, downloads its image, runs `./backup.sh`, replaces the release files and starts the new version. `./update.sh --check` only tells you whether there is one, `./update.sh 0.2.0` installs a certain release. Betas are offered only if you already run one. Nothing changes when a download or the backup fails. Migrations run once before the new version starts; a failed migration keeps it from starting.
 
+### Update with a button
+
+Administration → Updates tells you whether there is a newer release; Kredenz asks GitHub only when you press "Check for updates". With the optional `updater` container it also installs it. `./generate_config.sh` asks whether you want that. To add it later, set this line in `.env` and run `docker compose up -d`:
+
+```sh
+COMPOSE_PROFILES=updater
+```
+
+The button runs the same `./update.sh`, with a backup before, in a container of its own named `mise-update`. That container stays until the next update, so `docker logs mise-update` shows what happened. Administration shows the end of that log if an update fails.
+
+**What this means for security.** Whoever controls Docker controls the server. Kredenz itself never gets this access. Only `updater` does: it has no published port, only `web` reaches it, and the one thing it accepts is the request to install the newest release. But everyone who can open Kredenz can press the button, and a flaw in `updater` would weigh more than one in Kredenz. If that is too much for you, leave it off and use `./update.sh`.
+
+To remove it, run `docker compose rm --stop --force updater`, empty the line in `.env` and run `docker compose up -d`. An installation built from source cannot use the button.
+
+### Update from source or an old release
+
 From source: `git pull`, `./backup.sh`, then `docker compose up --build -d --remove-orphans`.
 
 From 0.1.0-beta.1, which had two images and no scripts, follow the [changelog](../CHANGELOG.md) once. `--remove-orphans` removes the former `api` container; volumes are never removed.
@@ -101,6 +118,7 @@ For a schema-only step back when no new-version data exists: `docker compose run
 | Ready returns 503, live returns 200 | Database unreachable; `docker compose ps db`, `docker compose logs db`. Recovers by itself when the database returns. |
 | Choosing a user or any change returns 403 | `KREDENZ_ALLOWED_ORIGINS` must equal the browser origin exactly (scheme, host, port); apply with `docker compose up -d`. |
 | "The browser did not save the choice" | `KREDENZ_COOKIE_SECURE=true` requires HTTPS; set `false` for plain HTTP on the home network. |
+| Administration offers no "Update now" | `COMPOSE_PROFILES=updater` is missing in `.env`, or `updater` does not run: `docker compose logs updater`. Docker without root needs `KREDENZ_DOCKER_SOCKET`. |
 | Shopping stays "offline" / no live updates | The reverse proxy must pass `Upgrade`/`Connection` headers. Test with the WebSocket upgrade check below. |
 | Import fails for big files | Limits `KREDENZ_MAX_*` in `.env.example`; also any reverse-proxy body size limit. |
 | Scheduling slow | Default reference scheduler is deterministic and bounded; the optional CP-SAT solver (`KREDENZ_INSTALL_SOLVER=true`) uses CPU up to its configured time limit per request. Leave it off on weak CPUs. |

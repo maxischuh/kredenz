@@ -24,6 +24,7 @@ from app.modules.shopping.routes import router as shopping_router
 from app.modules.shopping.notifications import router as notification_router
 from app.modules.planner.routes import router as planner_router
 from app.modules.planner.cooking_routes import router as cooking_router
+from app.modules.updates.routes import router as update_router
 from app.core.config import Settings
 from app.core.database import check_database, create_database_engine
 from app.core.web import WebMiddleware
@@ -63,6 +64,7 @@ def create_app(settings: Settings | None = None, clock=utc_now) -> FastAPI:
     app.include_router(notification_router)
     app.include_router(planner_router)
     app.include_router(cooking_router)
+    app.include_router(update_router)
     app.add_middleware(BodyLimitMiddleware, maximum=settings.max_json_bytes)
 
     @app.middleware('http')
