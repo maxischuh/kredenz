@@ -59,8 +59,8 @@ for(const language of ['de','en'] as const)test(`an evening without a connection
   await expect(status).toContainText(say('2 Einträge warten auf die Verbindung','2 entries are waiting for the connection'));
   expect(await violations(page)).toEqual([]);await page.screenshot({path:info.outputPath(`week-${language}.png`),fullPage:true});
 
-  await page.getByRole('link',{name:say('Entdecken','Discover'),exact:true}).click();const favorite=page.locator('[data-choice=favorite]'),later=page.locator('.segments button').last();
-  // From Friday on, Discover opens on the next week by itself.
+  await page.getByRole('link',{name:say('Entdecken','Discover'),exact:true}).click();const favorite=page.locator('[data-choice=favorite]'),later=page.locator('.segments button:last-child[aria-pressed=false]');
+  // From Friday on, Discover opens on the next week by itself, and the week buttons vanish as soon as its card is there.
   await expect(favorite.or(later)).toBeVisible();if(await later.isVisible())await later.click();
   await favorite.click();await expect(page.getByRole('heading',{name:say('Deine Auswahl ist hier gespeichert','Your choices are saved here'),exact:true})).toBeVisible();await expect(page.locator('.own-choices')).toContainText('Unterwegs-Testgericht');
   await page.getByRole('link',{name:say('Einkauf','Shopping'),exact:true}).click();
